@@ -18,7 +18,7 @@ const DEMOS = {
     id: 'button',
     title: '按钮',
     tag: '.m-btn',
-    rules: ['五种变体，禁止新增', '图标统一走 data-m-icon', '加载中写 aria-busy="true"', '开关类按钮用 aria-pressed'],
+    rules: ['五种变体，禁止新增', '图标统一走 data-m-icon', '加载中写 aria-busy="true"', '开关类按钮用 aria-pressed', '要解释原因的禁用：aria-disabled="true" + aria-describedby（保持可聚焦）'],
     preview: `
       <div class="preview-row">
         <button type="button" class="m-btn" data-variant="filled" data-demo-toast="已保存|演示操作，没有写入任何文件。|success">保存更改</button>
@@ -32,6 +32,10 @@ const DEMOS = {
         <button type="button" class="m-btn" data-variant="filled" data-size="lg"><span class="m-icon" data-m-icon="check"></span>大号 lg</button>
         <button type="button" class="m-btn" data-variant="outlined" disabled>禁用</button>
         <button type="button" class="m-btn" data-variant="filled" aria-busy="true">处理中</button>
+      </div>
+      <div class="preview-row">
+        <button type="button" class="m-btn" data-variant="outlined" aria-disabled="true" aria-describedby="demo-pub-hint" data-demo-disabled-toast="还不能发布|先补全 2 个必填项：工作区名称与端口。|warning">发布（缺 2 项）</button>
+        <span class="preview-note" id="demo-pub-hint">先补全 2 个必填项才能发布；点它只会说明原因，不会执行。</span>
       </div>`,
   },
   iconButton: {
@@ -52,7 +56,7 @@ const DEMOS = {
     id: 'field',
     title: '输入框',
     tag: '.m-field',
-    rules: ['label 包住整块（原生关联）', '错误态 = data-invalid + helper 文案', '禁用交给原生 disabled'],
+    rules: ['label 包住整块（原生关联）', '错误态 = data-invalid + helper 文案；Kit 自动写 aria-invalid="true"', 'helper 自动配 id 并进 aria-describedby，不手写', '禁用交给原生 disabled'],
     preview: `
       <div class="preview-stack">
         <label class="m-field">
@@ -209,6 +213,7 @@ const DEMOS = {
       '第 4 张起顶掉最早一张（AntD 式，不排队、立刻上屏）',
       '被顶掉 / 静音期间的进「通知历史」，可回看并销项',
       '悬停或聚焦暂停计时；可撤销动作传 action',
+      'error 级必须带 action（重试 / 去处理）或指向页面内的 .m-error / .m-alert',
     ],
     preview: `
       <div class="preview-row">
@@ -216,9 +221,10 @@ const DEMOS = {
         <button type="button" class="m-btn" data-variant="outlined" data-demo-toast="正在同步主题包|3 个角色已更新。|info">信息通知</button>
         <button type="button" class="m-btn" data-variant="outlined" data-demo-toast="对比度偏低|背景太亮，建议提高不透明度。|warning">警告通知</button>
         <button type="button" class="m-btn" data-variant="outlined" data-demo-toast="导入失败|文件不是有效的 .pack。|error">错误通知</button>
+        <button type="button" class="m-btn" data-variant="outlined" data-demo-toast-retry><span class="m-icon" data-m-icon="refresh"></span>错误 + 重试</button>
         <button type="button" class="m-btn" data-variant="text" data-demo-undo><span class="m-icon" data-m-icon="refresh"></span>可撤销通知</button>
       </div>
-      <span class="preview-note">连点会合并同文案；满 3 张后新通知顶掉最早一张、不排队。被顶掉或静音期间的记录进顶栏「通知历史」，处理完可点「销项」。</span>`,
+      <span class="preview-note">连点会合并同文案；满 3 张后新通知顶掉最早一张、不排队。被顶掉或静音期间的记录进顶栏「通知历史」，处理完可点「销项」。「错误 + 重试」演示 error 必须带 action：点右侧「重试」后先「正在重试…」再「重试成功」。</span>`,
   },
   badge: {
     id: 'badge',
@@ -234,14 +240,221 @@ const DEMOS = {
         <span class="m-badge" data-tone="outline">outline</span>
       </div>`,
   },
+  alert: {
+    id: 'alert',
+    title: '行内提示 / 横幅',
+    tag: '.m-alert',
+    rules: [
+      'inline 放卡片 / 表单内，banner 通栏常驻、可关',
+      'warning / error 自动 role="alert"，info / success 自动 role="status"',
+      '图标按 tone 自动注入：info · circle-check · alert · circle-x（形状不同，不只靠颜色）',
+      '点 [data-m-alert-close] → 所属提示隐藏并冒泡 m-dismiss',
+      '持续可见的问题写这里，不进 toast',
+    ],
+    preview: `
+      <div class="preview-stack preview-stack--wide">
+        <div class="m-alert" data-layout="inline" data-tone="warning">
+          <span class="m-alert__icon" data-part="icon"></span>
+          <div class="m-alert__body">
+            <p class="m-alert__title">壁纸偏亮：深色卡面的文字对比度可能不足</p>
+            <p class="m-alert__desc">把面纱浓度调到 60% 以上，或换一张更暗的壁纸。</p>
+          </div>
+          <button type="button" class="m-btn" data-variant="text" data-size="sm" data-demo-toast="调整面纱|演示操作：请用上方「底色浓度 alpha」或面纱相关控制。|info">调整面纱</button>
+        </div>
+        <div class="m-alert" data-layout="inline" data-tone="success">
+          <span class="m-alert__icon" data-part="icon"></span>
+          <div class="m-alert__body">
+            <p class="m-alert__title">上次未保存的编辑已恢复</p>
+            <p class="m-alert__desc">已恢复到 12:03 的草稿；不需要可以丢弃。</p>
+          </div>
+        </div>
+        <div class="m-alert" data-layout="banner" data-tone="info">
+          <span class="m-alert__icon" data-part="icon"></span>
+          <div class="m-alert__body">
+            <p class="m-alert__title">发现 3 个可恢复的草稿</p>
+            <p class="m-alert__desc">上次退出时有未保存的编辑，可逐个恢复或丢弃。</p>
+          </div>
+          <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-demo-toast="已恢复 3 个草稿|演示操作，没有写入任何文件。|success">恢复</button>
+          <button type="button" class="m-icon-btn" data-size="sm" data-m-alert-close aria-label="关闭提示"><span class="m-icon" data-m-icon="x"></span></button>
+        </div>
+        <div class="m-alert" data-layout="banner" data-tone="error">
+          <span class="m-alert__icon" data-part="icon"></span>
+          <div class="m-alert__body">
+            <p class="m-alert__title">工作区目录不可写</p>
+            <p class="m-alert__desc">当前账号对 ~/Monet 没有写权限，改动不会保存。</p>
+          </div>
+          <button type="button" class="m-icon-btn" data-size="sm" data-m-alert-close aria-label="关闭提示"><span class="m-icon" data-m-icon="x"></span></button>
+        </div>
+      </div>`,
+  },
+  save: {
+    id: 'save',
+    title: '保存四态',
+    tag: '.m-save',
+    rules: [
+      '四态：dirty 未保存 · saving 保存中… · saved 已保存于 HH:mm · error 保存失败',
+      '只写 data-state，文案 / 图标 / role=status / aria-live 由 Kit 接管',
+      '已保存常驻时间线，不自动消失；再次编辑回 dirty',
+      'saving 期间防重；saving 或 dirty 会换 rev，旧 rev 的 saved / error 被丢弃',
+      'error 内置「重试」按钮：点击冒泡 m-save-retry，不自动跳态',
+    ],
+    preview: `
+      <div class="preview-stack preview-stack--wide">
+        <div class="save-demo" data-save-demo>
+          <div class="preview-row save-demo__row">
+            <label class="m-field save-demo__field">
+              <span class="m-field__label">工作区名称</span>
+              <span class="m-field__box"><input class="m-field__input" type="text" value="Monet Lab" data-save-input></span>
+              <span class="m-field__helper">改动先标「未保存」，点保存后模拟写入。</span>
+            </label>
+            <span class="m-save" data-m-save data-state="saved" data-saved-at="12:03"></span>
+            <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-save-action><span class="m-icon" data-m-icon="check"></span>保存</button>
+          </div>
+          <div class="preview-row">
+            <label class="m-switch save-demo__fail"><input class="m-switch__input" type="checkbox" role="switch" data-save-fail><span class="m-switch__track"><span class="m-switch__thumb"></span></span><span>让下一次保存失败一次</span></label>
+          </div>
+        </div>
+        <div class="preview-row">
+          <span class="m-save" data-m-save data-state="dirty"></span>
+          <span class="m-save" data-m-save data-state="saving"></span>
+          <span class="m-save" data-m-save data-state="saved" data-saved-at="12:03"></span>
+          <span class="m-save" data-m-save data-state="error"></span>
+        </div>
+        <span class="preview-note">上面这组能点：改输入 → 未保存；点「保存」→ 保存中… → 已保存于 HH:mm；勾上「失败一次」再保存 → 保存失败，点「重试」恢复。下面一排是四态静态对照。</span>
+      </div>`,
+  },
+  popover: {
+    id: 'popover',
+    title: '轻确认气泡',
+    tag: '[data-m-popover]',
+    rules: [
+      '结构 = [data-m-popover] + trigger / positioner / content / title / description / close-trigger',
+      '非模态：不遮罩不锁滚动；Esc / 外部点击关闭；焦点进层并在关闭后归还 trigger',
+      '确认按钮带 data-m-popover-confirm：点击关闭并冒泡 m-confirm',
+      '低风险可撤销 → 不确认；要防误触 → Popover；不可逆 / 高破坏 → Dialog',
+    ],
+    preview: `
+      <div class="popover-demo">
+        <div class="m-popover" data-m-popover data-placement="bottom-start" data-demo-popover>
+          <button type="button" class="m-btn" data-variant="outlined" data-part="trigger"><span class="m-icon" data-m-icon="trash"></span>清空草稿</button>
+          <div class="m-popover__positioner" data-part="positioner">
+            <div class="m-popover__content" data-part="content">
+              <div class="m-popover__arrow" data-part="arrow"><span data-part="arrow-tip"></span></div>
+              <h3 class="m-popover__title" data-part="title">清空这份草稿？</h3>
+              <p class="m-popover__desc" data-part="description">只移除本机暂存的改动，原始文档不受影响；之后可以重新编辑生成。</p>
+              <div class="m-popover__footer">
+                <button type="button" class="m-btn" data-variant="text" data-size="sm" data-part="close-trigger">取消</button>
+                <button type="button" class="m-btn" data-variant="danger" data-size="sm" data-m-popover-confirm>清空</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="preview-note">点「清空草稿」打开：焦点进入气泡，Esc 或点外部关闭并归还焦点；点「清空」冒泡 m-confirm（演示 toast）。</span>
+      </div>`,
+  },
+  empty: {
+    id: 'empty',
+    title: '空态',
+    tag: '.m-empty',
+    rules: [
+      '说明 + 引导 + CTA 三件套必须齐：__title / __desc / __actions 至少一个 .m-btn',
+      'data-kind：first 首次 · no-result 筛选无结果 · cleared 清空后 · forbidden 无权限',
+      'no-result 的 CTA 固定是「清除筛选」；forbidden 自动配锁图标',
+      '加载失败不得用 .m-empty（改用 .m-error）；空态里不得放骨架屏',
+    ],
+    preview: `
+      <div class="preview-grid">
+        <div class="preview-panel">
+          <div class="m-empty" data-kind="no-result">
+            <span class="m-empty__icon" data-part="icon"></span>
+            <h3 class="m-empty__title">没有找到匹配的工作区</h3>
+            <p class="m-empty__desc">试试更短的关键词，或清除筛选看看全部 12 个工作区。</p>
+            <div class="m-empty__actions">
+              <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-demo-toast="已清除筛选|演示操作：筛选条件已重置。|success">清除筛选</button>
+            </div>
+          </div>
+        </div>
+        <div class="preview-panel">
+          <div class="m-empty" data-kind="forbidden">
+            <span class="m-empty__icon" data-part="icon"></span>
+            <h3 class="m-empty__title">没有权限查看这个工作区</h3>
+            <p class="m-empty__desc">需要管理员授予「查看者」角色；当前账号是访客。</p>
+            <div class="m-empty__actions">
+              <button type="button" class="m-btn" data-variant="outlined" data-size="sm" data-demo-toast="已申请权限|演示操作：管理员会收到通知。|info">申请权限</button>
+              <button type="button" class="m-btn" data-variant="text" data-size="sm" data-demo-toast="返回列表|演示操作，没有跳转。|info">返回列表</button>
+            </div>
+          </div>
+        </div>
+      </div>`,
+  },
+  skeleton: {
+    id: 'skeleton',
+    title: '骨架屏',
+    tag: '.m-skeleton',
+    rules: [
+      '每块由 Kit 自动 aria-hidden="true"；外层容器必须 aria-busy="true" + .m-sr-only「加载中」',
+      'data-shape：line / title / block / circle；data-width：short / medium',
+      '纯装饰：不写文案、不放按钮；数据到了整块换掉',
+      'prefers-reduced-motion 下停止脉冲',
+    ],
+    preview: `
+      <div class="preview-grid">
+        <div class="preview-panel" aria-busy="true">
+          <span class="m-sr-only">正在加载工作区卡片…</span>
+          <div class="m-skeleton-group">
+            <span class="m-skeleton" data-shape="block"></span>
+            <span class="m-skeleton" data-shape="title"></span>
+            <span class="m-skeleton" data-shape="line"></span>
+            <span class="m-skeleton" data-shape="line" data-width="short"></span>
+          </div>
+        </div>
+        <div class="preview-panel" aria-busy="true">
+          <span class="m-sr-only">正在加载成员列表…</span>
+          <div class="skeleton-row">
+            <span class="m-skeleton" data-shape="circle"></span>
+            <div class="m-skeleton-group">
+              <span class="m-skeleton" data-shape="line" data-width="medium"></span>
+              <span class="m-skeleton" data-shape="line" data-width="short"></span>
+            </div>
+          </div>
+        </div>
+      </div>`,
+  },
+  error: {
+    id: 'error',
+    title: '错误块',
+    tag: '.m-error',
+    rules: [
+      '必给「原因 + 下一步」：__title + __desc + __actions',
+      '能重试：按钮带 data-m-retry，点击冒泡 m-retry（detail.kind = data-error-kind）',
+      '不能重试：不放 data-m-retry，但必须给替代出路（改输入 / 申请权限 / 返回）',
+      'role="alert"，Kit 自动把 aria-labelledby 指到 __title',
+      '区块级错误用它；toast 只做瞬时告知',
+    ],
+    preview: `
+      <div class="preview-stack preview-stack--wide">
+        <div class="m-error" data-error-kind="network">
+          <span class="m-error__icon" data-part="icon"></span>
+          <div class="m-error__body">
+            <h3 class="m-error__title">工作区列表加载失败</h3>
+            <p class="m-error__desc">无法连接本地服务（E_TIMEOUT）。已保留当前筛选与草稿，没有内容丢失。</p>
+          </div>
+          <div class="m-error__actions">
+            <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-retry data-demo-retry="正在重试…|重新请求工作区列表（演示，不真的发请求）。|info"><span class="m-icon" data-m-icon="refresh"></span>重试</button>
+            <button type="button" class="m-btn" data-variant="text" data-size="sm" data-demo-toast="诊断信息已复制|演示操作：错误码 E_TIMEOUT · 请求 ID 7f3a。|info">查看诊断</button>
+          </div>
+        </div>
+      </div>`,
+  },
 };
 
 const SECTIONS = [
   { id: 'actions', num: '01', title: '按钮', desc: '一个区域只配一个 filled 主操作，其余用 tonal / outlined / text 降级；破坏性动作固定用 danger。', demos: ['button', 'iconButton'] },
   { id: 'form', num: '02', title: '表单控件', desc: '输入、开关、滑杆用原生元素，不写 JS；只有选择器这种需要焦点与键盘管理的才交给状态机。', demos: ['field', 'switch', 'slider', 'select'] },
-  { id: 'overlay', num: '03', title: '浮层', desc: '焦点陷阱、外部点击、Esc、定位与焦点归还全部由 Zag 状态机负责；你只写标准结构。', demos: ['dialog', 'menu', 'tooltip'] },
+  { id: 'overlay', num: '03', title: '浮层', desc: '焦点陷阱、外部点击、Esc、定位与焦点归还全部由 Zag 状态机负责；你只写标准结构。', demos: ['dialog', 'menu', 'tooltip', 'popover'] },
   { id: 'nav', num: '04', title: '导航', desc: '标签页用 roving tabindex 与方向键导航；页面级导航也复用同一套 trigger / content 约定。', demos: ['tabs'] },
-  { id: 'feedback', num: '05', title: '反馈', desc: '通知由全局 toaster 统一排队与播报；徽标只表达状态，不承载点击。', demos: ['toast', 'badge'] },
+  { id: 'feedback', num: '05', title: '反馈', desc: '持续可见的问题写进 .m-alert；瞬时结果用通知（由全局 toaster 统一排队与播报）；保存状态用 .m-save 四态；徽标只表达状态，不承载点击。', demos: ['alert', 'toast', 'save', 'badge'] },
+  { id: 'states', num: '06', title: '状态块', desc: '容器与区块的三态：载（.m-skeleton）/ 空（.m-empty）/ 错（.m-error）。加载失败不得用空态；空态必须有说明、引导与 CTA；错误块必须给原因与下一步。', demos: ['empty', 'skeleton', 'error'] },
 ];
 
 const ALL_DEMO_IDS = SECTIONS.flatMap(s => s.demos);
@@ -278,7 +491,7 @@ function renderSidenav() {
   const items = [
     { id: 'theme', num: '00', label: '主题运行时' },
     ...SECTIONS.map(s => ({ id: s.id, num: s.num, label: s.title })),
-    { id: 'contract', num: '06', label: '给 AI 的约定' },
+    { id: 'contract', num: '07', label: '给 AI 的约定' },
   ];
   return items.map(it => `<a class="sidenav__link" href="#sec-${it.id}" data-nav="${it.id}"><span>${esc(it.label)}</span><span class="sidenav__num">${it.num}</span></a>`).join('');
 }
@@ -376,7 +589,7 @@ function renderGallery() {
 function renderContract() {
   return `
   <header class="sec__head">
-    <span class="sec__num">06</span>
+    <span class="sec__num">07</span>
     <div><h2>给 AI 的约定</h2><p>每次新会话先把下面这段贴给 AI（或存进项目的 AGENTS.md）。它把「自由发挥」换成「先查图鉴、只用标准件、自检通过」。</p></div>
   </header>
   <div class="contract">
@@ -851,6 +1064,77 @@ export function mountGallery(theme, wallpaperCanvas) {
   const dlgDemo = document.getElementById('dlg-demo');
   dlgDemo?.addEventListener('m-confirm', () => {
     MonetKit.toast({ title: '已删除「旧工作区」', description: '演示操作，没有删除任何文件。', tone: 'success' });
+  });
+
+  /* --- M3 缺件演示：错误重试 toast、aria-disabled 说明、错误块重试、轻确认、保存四态 --- */
+  document.addEventListener('click', ev => {
+    const retryToast = ev.target.closest('[data-demo-toast-retry]');
+    if (retryToast) {
+      MonetKit.toast({
+        title: '保存失败',
+        description: '网络中断，内容仍在本机。',
+        tone: 'error',
+        action: {
+          label: '重试',
+          onClick: () => {
+            MonetKit.toast({ title: '正在重试…', description: '重新提交到本地服务。', tone: 'info', duration: 1200 });
+            setTimeout(() => MonetKit.toast({ title: '重试成功', description: '内容已保存。', tone: 'success' }), 450);
+          },
+        },
+      });
+      return;
+    }
+    const disabledBtn = ev.target.closest('[aria-disabled="true"][data-demo-disabled-toast]');
+    if (disabledBtn) {
+      const [title, description, tone] = disabledBtn.dataset.demoDisabledToast.split('|');
+      MonetKit.toast({ title: title || '暂时不可用', description: description || '', tone: tone || 'warning' });
+    }
+  });
+
+  document.addEventListener('m-retry', ev => {
+    const block = ev.target.closest('.m-error');
+    const btn = block?.querySelector('[data-m-retry]');
+    const [title, description, tone] = (btn?.dataset.demoRetry || '').split('|');
+    if (title) MonetKit.toast({ title, description: description || '', tone: tone || 'info' });
+  });
+
+  document.addEventListener('m-confirm', ev => {
+    const pop = ev.target.closest('[data-m-popover]');
+    if (pop) MonetKit.toast({ title: '草稿已清空', description: '演示操作：气泡关闭并冒泡了 m-confirm，没有删除任何内容。', tone: 'success' });
+  });
+
+  const beginSave = demo => {
+    const saveEl = demo.querySelector('[data-m-save]');
+    const actionBtn = demo.querySelector('[data-save-action]');
+    const failChk = demo.querySelector('[data-save-fail]');
+    if (!saveEl) return;
+    const willFail = !!(failChk && failChk.checked);
+    if (willFail) failChk.checked = false;
+    const { rev } = MonetKit.setSaveState(saveEl, 'saving');
+    if (actionBtn) actionBtn.setAttribute('aria-busy', 'true');
+    setTimeout(() => {
+      if (actionBtn) actionBtn.removeAttribute('aria-busy');
+      if (!saveEl.isConnected) return;
+      if (willFail) MonetKit.setSaveState(saveEl, 'error', { rev });
+      else MonetKit.setSaveState(saveEl, 'saved', { rev });
+    }, 850);
+  };
+
+  document.addEventListener('input', ev => {
+    const input = ev.target.closest('[data-save-demo] [data-save-input]');
+    if (!input) return;
+    const saveEl = input.closest('[data-save-demo]').querySelector('[data-m-save]');
+    if (saveEl && saveEl.dataset.state !== 'dirty') MonetKit.setSaveState(saveEl, 'dirty');
+  });
+  document.addEventListener('click', ev => {
+    if (ev.target.closest('[data-save-action]')) {
+      const demo = ev.target.closest('[data-save-demo]');
+      if (demo) beginSave(demo);
+    }
+  });
+  document.addEventListener('m-save-retry', ev => {
+    const demo = ev.target.closest('[data-save-demo]');
+    if (demo) beginSave(demo);
   });
 
   /* --- 契约自检 --- */

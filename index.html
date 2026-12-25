@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monet UI Kit · 原生 HTML 标准件图鉴</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles/tokens.css?v=0.2.2">
-<link rel="stylesheet" href="styles/kit.css?v=0.2.2">
-<link rel="stylesheet" href="styles/page.css?v=0.2.2">
+<link rel="stylesheet" href="styles/tokens.css?v=0.3.0">
+<link rel="stylesheet" href="styles/kit.css?v=0.3.0">
+<link rel="stylesheet" href="styles/page.css?v=0.3.0">
 </head>
 <body>
 
@@ -20,10 +20,10 @@
       <span class="brand__mark">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2l5.4 3.1v5.4L8 13.8 2.6 10.7V5.3L8 2.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg>
       </span>
-      <span class="brand__text"><b>Monet UI Kit</b><span>原生 HTML 标准件 · v0.2.2</span></span>
+      <span class="brand__text"><b>Monet UI Kit</b><span>原生 HTML 标准件 · v0.3.0</span></span>
     </a>
     <div class="topbar__actions">
-      <span class="topbar__hint">12 个标准样例 · 18 项契约检查</span>
+      <span class="topbar__hint">18 个标准样例 · 24 项契约检查</span>
       <button type="button" class="m-btn" data-variant="outlined" data-size="sm" id="btnToastMute" data-m-toast-mute aria-pressed="false" title="暂时屏蔽通知 60 秒">
         <span class="m-icon" data-m-icon="bell"></span><span data-mute-label>静音通知</span>
       </button>
@@ -52,10 +52,10 @@
         <p class="hero__lede">颜色只来自 49 个 M3 角色变量；难写的键盘、焦点与定位交给状态机；其余全部是可复制、可检查的标准写法。改主题、调材质，组件一行不用动；可见的玻璃卡面由皮肤驱动按真实背景逐个采样求解（≥4.5:1）。</p>
         <div class="hero__stats">
           <div class="stat"><b>49</b><span>M3 角色变量</span></div>
-          <div class="stat"><b>12</b><span>标准样例</span></div>
+          <div class="stat"><b>18</b><span>标准样例</span></div>
           <div class="stat"><b>0</b><span>组件样式里的颜色字面量</span></div>
           <div class="stat"><b>≥4.5</b><span>玻璃面求解对比度目标</span></div>
-          <div class="stat"><b>6</b><span>Zag 状态机接入</span></div>
+          <div class="stat"><b>7</b><span>Zag 状态机接入</span></div>
         </div>
       </section>
 
@@ -70,8 +70,8 @@
       </section>
 
       <footer class="foot">
-        <span>Monet UI Kit v0.2.2 · 颜色由 <code>theme.js</code> 写入 · 行为由 <code>@zag-js/vanilla</code> 驱动 · 契约由「契约自检」执行</span>
-        <span>下一步：把 <code>apply()</code> 的逐控件求解接成「皮肤驱动」。</span>
+        <span>Monet UI Kit v0.3.0 · 颜色由 <code>theme.js</code> 写入 · 行为由 <code>@zag-js/vanilla</code> 驱动 · 契约由「契约自检」执行</span>
+        <span>下一步（M3 收尾）：组件状态实验室 · 浮层求解与真实像素对账。</span>
       </footer>
     </main>
   </div>
@@ -210,6 +210,6 @@
   </div>
 </div>
 <script src="vendor/mcu.iife.js"></script>
-<script src="kit.bundle.js?v=0.2.2"></script>
+<script src="kit.bundle.js?v=0.3.0"></script>
 </body>
 </html>

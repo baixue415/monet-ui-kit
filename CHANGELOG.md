@@ -1,7 +1,19 @@
 # 变更记录 · Monet UI Kit
 
 > 版本按里程碑推进，不按文件数量。每个版本的验收都以 `npm run check` 为准（构建扫描 + core 不变量 + 无头 smoke + 页面内「契约自检」）。
-> 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，接入与契约见 `README.md` / `AGENTS.md`。
+> 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`。
+
+## v0.3.0 · 2026-12-25（M3 第一批：反馈与状态件）
+- **行内提示 / 横幅 `.m-alert`**：`data-layout="inline|banner"`、`data-tone="info|success|warning|error"`；warning / error 自动 `role="alert"`，其余 `role="status"`；图标按 tone 自动注入（info / circle-check / alert / circle-x）；`data-m-alert-close` 点击隐藏并冒泡 `m-dismiss`。InlineAlert 与 Banner 共用一个类。
+- **空态 `.m-empty`**：`data-kind="first|no-result|cleared|forbidden"`；`__title` + `__desc` + `__actions`（至少一个 `.m-btn`）；`__icon` 自动注入（inbox；forbidden 用 lock）。加载失败不得用空态。
+- **骨架屏 `.m-skeleton`**：`data-shape="line|title|block|circle"`、`data-width="short|medium"`；每块自动 `aria-hidden="true"`；外层 `aria-busy="true"` + `.m-sr-only` 文案；脉冲动画尊重 reduced-motion。新增全 Kit 唯一通用工具类 `.m-sr-only`。
+- **错误块 `.m-error`**：`role="alert"` + 自动 `aria-labelledby`；必给「原因 + 下一步」；`data-m-retry` → 冒泡 `m-retry`（`detail.kind` = `data-error-kind`）；不可重试必须有其他 `.m-btn` 出路。
+- **保存四态 `.m-save`**：`data-state="dirty|saving|saved|error"`；Kit 渲染图标 / 文案 / `role="status" aria-live="polite" aria-atomic="true"`；saved 常驻「已保存于 HH:mm」（`data-saved-at` 可预设，`data-label-*` 可覆写，saved 支持 `{time}`）；error 内置重试按钮 → `m-save-retry`。新 API `MonetKit.setSaveState(el, state, { at?, rev? }) → { applied, rev }`：saving / dirty 自增 rev，带旧 rev 的 saved / error 被丢弃。
+- **轻确认气泡 `[data-m-popover]`**：新依赖 `@zag-js/popover@1.49.4`；`data-part` trigger / positioner / content / arrow / title / description / close-trigger；`data-m-popover-confirm` → 关闭并冒泡 `m-confirm`；非模态、Esc / 外部点击关闭、焦点进层并归还 trigger；`MonetKit.popover(scope)`。关闭按钮有可见文字时，可访问名称跟随可见文案。
+- **配套**：错误 toast 标准写法（`tone:'error'` 必须带重试 / 去处理 `action` 或指向 `.m-error` / `.m-alert`）；`.m-field` 自动 aria（helper 配 `id` 进 `aria-describedby`、`data-invalid` ↔ `aria-invalid` 用 MutationObserver 同步）；`aria-disabled="true"` 禁用原因规范（保留可聚焦 + `aria-describedby`，CSS hover / active 不再作用于 aria-disabled）。
+- **图鉴**：样例 12 → **18**（+alert / save / popover / empty / skeleton / error），新增「06 状态块」节，AI 约定顺延 07；新图标 4 个（inbox / lock / circle-check / circle-x，共 **21**）。
+- **契约自检 18 → 24 条**：+`alert-a11y` / `state-blocks` / `save-states` / `field-aria` / `popover-structure` / `disabled-reason`，smoke 各注入反例证实会红。
+- 验收：smoke **73/73**；core **472,593**；自检 **24/24**（含 `file://` 直开）；颜色扫描 0/0；令牌扫描（原始字号 0 / 数字 z-index 0 / coarse 1）；`kit.bundle.js` 405 KB、`monet-kit.js` 303 KB。
 
 ## v0.2.2 · 2026-12-25
 - **候选种子色跟随壁纸**：`wallpaper.js` 新增 `extractCandidates(canvas, 4)`（160×90 → QuantizerCelebi 128 色 → 整图色调 / 主色簇 / 差异色相簇 / ±24°·±48° 变体，推荐项在 `[0]`；`extractSeed` 即候选[0]）。控制台删去固定 6 个预设色块，改为 4 个动态候选，标签 `4 / 4`；启动、换壁纸、恢复默认壁纸、从壁纸取色、重置主题都会重算并选中推荐项。`DEFAULT_THEME.seed` 仅作量化失败回退与 `tokens.css` 首屏基线。

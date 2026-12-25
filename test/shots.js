@@ -72,6 +72,28 @@ fs.mkdirSync(OUT, { recursive: true });
     await evalJS(`window.MonetKit.dialog('dlg-demo').close(); window.__theme.set({ dark: true, seed: '#6750A4' }); 'ok'`);
     await sleep(250);
 
+    /* M3：提示 / 保存四态（失败态）/ 状态块 / 轻确认气泡 */
+    await scrollToSec('sec-feedback');
+    await shot('s23-alerts-dark.png');
+
+    await evalJS(`document.querySelector('[data-save-demo]').scrollIntoView({ block: 'center' }); 'ok'`);
+    await sleep(250);
+    await evalJS(`(() => { const d = document.querySelector('[data-save-demo]'); d.querySelector('[data-save-fail]').checked = true; d.querySelector('[data-save-action]').click(); return 'ok'; })()`);
+    await sleep(1150);
+    await shot('s24-save-error.png');
+
+    await scrollToSec('sec-states');
+    await shot('s25-state-blocks.png');
+
+    await evalJS(`document.querySelector('[data-demo-id="popover"]').scrollIntoView({ block: 'center' }); 'ok'`);
+    await sleep(250);
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-part="trigger"]').click(); 'ok'`);
+    await shot('s26-popover-dark.png');
+    await evalJS(`window.__theme.set({ dark: false, seed: '#C2410C' }); 'ok'`);
+    await shot('s27-popover-light.png');
+    await evalJS(`window.MonetKit.popover('[data-demo-id="popover"] [data-m-popover]').close(); window.__theme.set({ dark: true, seed: '#6750A4' }); 'ok'`);
+    await sleep(250);
+
     await scrollToSec('sec-nav');
     await shot('s09-tabs-toast-dark.png');
 

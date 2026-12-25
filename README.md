@@ -1,4 +1,4 @@
-# Monet UI Kit · v0.2.2
+# Monet UI Kit · v0.3.0
 
 原生 HTML 标准件 + 莫奈（M3）动态配色令牌 + Zag 无头行为内核。
 
@@ -12,8 +12,8 @@
 
 1. 打开 `index.html`（或 `npm run check` 后看 `shots/`）。
 2. 在「主题运行时」里点种子、切浅色/深色、拖 alpha / blur / radius / contrast —— 组件一行不用改。
-3. 往下翻 12 张标准样例卡：左边能点，右边是**唯一标准写法**与规则。
-4. 点右上角「契约自检」：14 条断言直接扫描当前页面。
+3. 往下翻 18 张标准样例卡（含 M3 的提示 / 保存四态 / 状态块 / 轻确认气泡）：左边能点，右边是**唯一标准写法**与规则。
+4. 点右上角「契约自检」：24 条断言直接扫描当前页面。
 5. 点「复制 AI 约定」：把这段贴进任何新会话，AI 就只会用标准件。
 
 ## 2. 目录
@@ -32,26 +32,27 @@ monet-ui-kit/
 │  ├─ theme.js           种子 + 风格 + 明暗 + 对比度 → 49 个角色变量；材质参数 → --m-*；palette() 给求解器供色阶
 │  ├─ core.js            ★ 零 DOM 求解核心：slotAlpha / solveGlass / solveBare / sampleFromData / pickReadable / pickPrimary / hoverComposite
 │  ├─ skin.js            ★ 皮肤驱动：壁纸 + 面纱 + blur → 200×125 采样画布 → 可见 .m-card 逐个求解 → 写回令牌与 data-m-solved
-│  ├─ kit.js             标准件行为层：图标表、原生控件增强、dialog/menu/select/tabs/tooltip/toast 接线
+│  ├─ kit.js             标准件行为层：图标表、原生控件增强、dialog/menu/select/tabs/tooltip/toast/popover 接线、alert / 状态块 / 字段 aria / 保存四态水合
 │  ├─ gallery.js         图鉴与主题控制台（所有样例都从这里注册）
 │  ├─ snippets.js        ★ 标准写法唯一真源（图鉴代码块、复制按钮、AI 约定都引用它）
-│  ├─ audit.js           契约自检：18 条断言（结构 / 约定 / 可访问名称 / 颜色字面量 / 皮肤对比度 / 令牌纪律）
+│  ├─ audit.js           契约自检：24 条断言（结构 / 约定 / 可访问名称 / 颜色字面量 / 皮肤对比度 / 令牌纪律 / M3 状态件）
 │  ├─ wallpaper.js       壁纸（默认渐变 / 导入图片，resize 保留来源）+ 整图色调取种子 + 平均亮度
 │  ├─ lib.js             纯净库入口
 │  └─ main.js            图鉴应用入口
 ├─ scripts/gen-tokens.mjs  生成 styles/tokens.css 基线
 ├─ build.mjs             esbuild 打包 + 颜色字面量与令牌纪律扫描（结果注入自检）
-├─ test/smoke.js         无头 Chrome 回归（53 项断言）
+├─ test/smoke.js         无头 Chrome 回归（73 项断言）
 ├─ test/core.test.mjs    core.js 的 Node 不变量扫描（47 万+ 断言）
 ├─ test/shots.js         巡检截图（深/浅、各区块、窄屏）
 ├─ docs/PROGRESS-v0.0.4.md  对照 v0.0.4 的进度、缺口与下一里程碑
-├─ CHANGELOG.md          版本记录（v0.1.0 → v0.2.2，每版对应验收数字）
+├─ docs/M3-GAPS.md       M3 缺件清单与规格（第一批 A1–A9 已完成；B/C 批待做）
+├─ CHANGELOG.md          版本记录（v0.1.0 → v0.3.0，每版对应验收数字）
 ├─ THIRD-PARTY-NOTICES.md 第三方许可（MCU Apache-2.0 / Zag MIT / Lucide ISC / esbuild MIT）
 ├─ AGENTS.md             给 AI 的硬约定（仓库级）
 └─ README.md
 ```
 
-> 文档地图：**怎么用**看本文件；**AI 每次会话先读**看 `AGENTS.md`；**现在做到哪、还差什么**看 `docs/PROGRESS-v0.0.4.md`；**每个版本改了什么**看 `CHANGELOG.md`；**第三方许可**看 `THIRD-PARTY-NOTICES.md`。图鉴页 `index.html` 是唯一验收现场（自动生成的 `shots/0*.png` 不入库，精选巡检图 `shots/s*.png` 入库）。
+> 文档地图：**怎么用**看本文件；**AI 每次会话先读**看 `AGENTS.md`；**现在做到哪、还差什么**看 `docs/PROGRESS-v0.0.4.md`（M3 缺件规格见 `docs/M3-GAPS.md`）；**每个版本改了什么**看 `CHANGELOG.md`；**第三方许可**看 `THIRD-PARTY-NOTICES.md`。图鉴页 `index.html` 是唯一验收现场（自动生成的 `shots/0*.png` 不入库，精选巡检图 `shots/s*.png` 入库）。
 
 ## 3. 新壳最小接入
 
@@ -74,7 +75,7 @@ monet-ui-kit/
   <script src="monet-ui-kit/monet-kit.js"></script>
   <script>
     const theme = MonetKitLib.createTheme();  // 写入 49 个 --md-sys-color-* + --m-alpha/--m-blur/--m-radius
-    MonetKitLib.start(document);              // 绑定 m-slider / m-dialog / m-menu / m-select / m-tabs / m-tooltip / toast
+    MonetKitLib.start(document);              // 绑定 m-slider / m-dialog / m-menu / m-select / m-tabs / m-tooltip / popover / toast + alert / 状态块 / 字段 aria / 保存四态
     const wp = document.getElementById('m-wallpaper'); // 你的壁纸 canvas（程序化 / 系统壁纸）
     const skin = MonetKitLib.createSkin({ theme, canvas: wp });
     skin.start();                             // M2：对可见 .m-card 逐个采样求解（≥4.5:1），写 --m-skin-bg 与局部 role 覆盖
@@ -96,11 +97,11 @@ monet-ui-kit/
 
 | 标准件 | 类 / 入口 | 行为来源 | 关键约定 |
 |---|---|---|---|
-| 按钮 | `.m-btn` | 原生 `<button>` + CSS | `data-variant` ∈ filled / tonal / outlined / text / danger；`data-size` ∈ sm / md / lg；`disabled`；`aria-busy="true"`；`aria-pressed`（切换态） |
+| 按钮 | `.m-btn` | 原生 `<button>` + CSS | `data-variant` ∈ filled / tonal / outlined / text / danger；`data-size` ∈ sm / md / lg；`disabled`；`aria-busy="true"`；`aria-pressed`（切换态）；要解释原因的禁用用 `aria-disabled="true"` + `aria-describedby`（保持可聚焦、可读屏，点击由应用说明原因） |
 | 图标按钮 | `.m-icon-btn` | 原生 | 必须 `aria-label`；`data-variant` ∈ tonal / outlined；`data-size` |
 | 卡面（玻璃） | `.m-card` | CSS + **皮肤驱动** | 未求解时 `--m-alpha` / `--m-blur` / `--m-radius`；被求解后写 `data-m-solved` ∈ ok / lifted / bare / fail、`data-m-skin-ratio`、`--m-skin-bg`、`--m-skin-border`、`--m-hover-tint` 与局部 `--md-sys-color-*`；`data-opaque` 去玻璃；`data-skin="off"` 跳过求解 |
 | 徽标 | `.m-badge` | CSS | `data-tone` ∈ primary / tertiary / error / outline；不承载点击 |
-| 输入框 | `.m-field` | 原生 `<input>` | `<label>` 包住整块；错误态 `data-invalid` + `.m-field__helper`；禁用用原生 `disabled` |
+| 输入框 | `.m-field` | 原生 `<input>` + Kit 自动 aria 关联 | `<label>` 包住整块；错误态 `data-invalid` + `.m-field__helper`；Kit 自动给 helper 配 `id` 并写进 input 的 `aria-describedby`，`data-invalid` 与 `aria-invalid="true"` 自动同步（属性观察，不用重跑 start）；禁用用原生 `disabled` |
 | 开关 | `.m-switch` | 原生 checkbox + `role="switch"` | 零 JS |
 | 滑杆 | `.m-slider` + `data-m-slider` | 原生 `<input type=range>` + 4 行增强 | 输出框 `data-m-slider-output` 自动填；`data-decimals` / `data-suffix` / `data-sign` |
 | 选择器 | `[data-m-select]` | **Zag select** | `data-part` 固定：label / trigger / value-text / indicator / positioner / content / list / item / item-text / item-indicator；`data-default-value`；`data-placeholder` |
@@ -108,24 +109,31 @@ monet-ui-kit/
 | 下拉菜单 | `[data-m-menu]` | **Zag menu** | trigger / positioner / content / item（`data-value` 必填）/ separator；危险项 `data-tone="danger"` |
 | 工具提示 | `[data-m-tooltip]` | **Zag tooltip** | trigger 在 root 内；`data-placement`、`data-open-delay`；只放说明文字 |
 | 确认对话框 | `[data-m-dialog]` + `data-m-dialog-open="id"` | **Zag dialog** | 必须有 title 与 description；关闭/确认按钮用 `data-m-dialog-close` / `data-m-dialog-confirm`；确认事件 `m-confirm` 冒泡 |
-| 通知 | `MonetKit.toast({...})` | **Zag toast** | `tone` ∈ info / success / warning / error；默认 2.6–5.2 秒自动消失（`duration` 夹在 1.2–12 秒）；同文案合并；最多同时 3 行逐行堆叠（新卡片贴右下角、旧卡片上移，300ms 过渡）；第 4 张起**顶掉最早一张**（AntD 式，不排队）；悬停/聚焦暂停；`action: { label, onClick }` 做撤销；被顶掉 / 静音期间 / 错误级通知进「通知历史」并标待销项，顶栏徽标显示数量，可在历史弹窗里销项；顶栏「静音通知」/ `MonetKit.muteToasts(60000)` 暂屏蔽 60 秒 |
+| 通知 | `MonetKit.toast({...})` | **Zag toast** | `tone` ∈ info / success / warning / error；默认 2.6–5.2 秒自动消失（`duration` 夹在 1.2–12 秒）；同文案合并；最多同时 3 行逐行堆叠（新卡片贴右下角、旧卡片上移，300ms 过渡）；第 4 张起**顶掉最早一张**（AntD 式，不排队）；悬停/聚焦暂停；`action: { label, onClick }` 做撤销；**error 级必须带 action（重试 / 去处理，6 秒窗口）或在 description 里指向页面内的 `.m-error` / `.m-alert`**；被顶掉 / 静音期间 / 错误级通知进「通知历史」并标待销项，顶栏徽标显示数量，可在历史弹窗里销项；顶栏「静音通知」/ `MonetKit.muteToasts(60000)` 暂屏蔽 60 秒 |
+| 行内提示 / 横幅 | `.m-alert` + `data-layout="inline\|banner"` + `data-tone` | CSS + 水合 | tone ∈ info / success / warning / error（缺省 info）；warning / error 自动 `role="alert"`，其余 `role="status"`；图标按 tone 自动注入（info / circle-check / alert / circle-x）；部件 `__icon` / `__body` / `__title` / `__desc`，可加 `.m-btn` 动作；关闭按钮带 `data-m-alert-close` → 隐藏并冒泡 `m-dismiss`；持续可见的问题写它，不进 toast |
+| 空态 | `.m-empty` + `data-kind` | CSS + 水合 | kind ∈ first / no-result / cleared / forbidden；必须齐「说明 + 引导 + CTA」：`__title` + `__desc` + `__actions` 至少 1 个 `.m-btn`；`__icon` 自动注入（inbox；forbidden 用 lock）；加载失败不得用空态，空态里不得放骨架屏 |
+| 骨架屏 | `.m-skeleton` + `data-shape`，`.m-skeleton-group` | CSS + 水合 | shape ∈ line / title / block / circle；`data-width` ∈ short / medium；每块自动 `aria-hidden="true"`，外层容器必须 `aria-busy="true"` + `.m-sr-only`「加载中」；脉冲动画在 reduced-motion 下停止；纯装饰 |
+| 错误块 | `.m-error` | CSS + 水合 | `role="alert"`，`__title` 自动配 id 并写 `aria-labelledby`；`__icon`（alert）自动注入；必给「原因 + 下一步」：`__title` + `__desc` + `__actions`；能重试用 `data-m-retry` → 冒泡 `m-retry`（`detail.kind` = `data-error-kind`）；不能重试必须给替代出路（其他 `.m-btn`） |
+| 保存四态 | `.m-save` + `data-m-save` + `data-state` | CSS + `MonetKit.setSaveState` | state ∈ dirty / saving / saved / error；文案 / 图标 / `role="status" aria-live="polite" aria-atomic="true"` 由 Kit 写；saved 显示「已保存于 HH:mm」（`data-saved-at` 可预设，时间线常驻）；`data-label-dirty/saving/saved/error` 可覆写文案（saved 支持 `{time}`）；error 内置「重试」按钮 → 冒泡 `m-save-retry`；`setSaveState(el, state, { at?, rev? }) → { applied, rev }`：saving / dirty 自增 rev，带旧 rev 的 saved / error 被丢弃 |
+| 轻确认气泡 | `[data-m-popover]` | **Zag popover** | `data-part`：trigger / positioner / content / arrow / title / description / close-trigger；确认按钮 `data-m-popover-confirm` → 关闭并冒泡 `m-confirm`；`data-placement`（缺省 bottom）；非模态、Esc / 外部点击关闭、焦点进层并归还 trigger；`MonetKit.popover(scope)` 取实例 |
 
-事件：菜单选择 → `m-select`（`detail.value`）；选择器/标签页变化 → `m-change`；对话框确认 → `m-confirm`。全部冒泡，可委托。
+事件：菜单选择 → `m-select`（`detail.value`）；选择器/标签页变化 → `m-change`；对话框与轻确认确认 → `m-confirm`；提示关闭 → `m-dismiss`；错误块重试 → `m-retry`（`detail.kind`）；保存失败重试 → `m-save-retry`。全部冒泡，可委托。
 
-图标：只允许 `<span class="m-icon" data-m-icon="名称"></span>`，由 Kit 注入 SVG 并加 `aria-hidden="true"`。当前 17 个：check / x / chevron-down / plus / trash / info / copy / sliders / refresh / sun / moon / alert / search / bell / bell-off / history / image。新增图标改 `src/kit.js` 的 `ICONS`。
+图标：只允许 `<span class="m-icon" data-m-icon="名称"></span>`，由 Kit 注入 SVG 并加 `aria-hidden="true"`。当前 21 个：check / x / chevron-down / plus / trash / info / copy / sliders / refresh / sun / moon / alert / search / bell / bell-off / history / image / inbox / lock / circle-check / circle-x。新增图标改 `src/kit.js` 的 `ICONS`。
 
 ## 5. 契约是怎么被强制的
 
 只写文档没用，这里用四层把标准钉住：
 
 1. **唯一真源**：`src/snippets.js` 是标准写法的唯一出处；图鉴右侧代码块、样例右上角「复制」、`AGENTS.md` 都指向它。
-2. **图鉴即验收单**：12 张样例卡注册在 `src/gallery.js`；每个样例必须带动手能点的实时预览 + 标准写法 + 规则。没有样例的东西不算标准件。
-3. **契约自检（18 条断言，页面里跑）**：
+2. **图鉴即验收单**：18 张样例卡注册在 `src/gallery.js`（01 按钮 / 02 表单 / 03 浮层 / 04 导航 / 05 反馈 / 06 状态块）；每个样例必须带动手能点的实时预览 + 标准写法 + 规则。没有样例的东西不算标准件。
+3. **契约自检（24 条断言，页面里跑）**：
    令牌完整 · 组件样式零颜色字面量 · 所有 button 有 type · 图标按钮有 aria-label · 图标已水合且隐藏 ·
    变体/尺寸白名单 · 标准件零内联颜色 · 对话框结构 · 选择器结构 · 菜单结构 · 标签页值成对 ·
    表单控件有可访问名称 · 对话框触发器引用有效 · 标准样例齐全带代码 · 通知生命周期与静音入口 · 通知历史与销项入口 ·
-   皮肤求解对比度（已求解卡面 ≥1、全部 ratio ≥ 4.5、无 fail、求解令牌齐全）· 字号/层级令牌纪律（kit.css 原始字号 0 / 数字 z-index 0 / coarse 块存在）。
-   它是真会失败的：`test/smoke.js` 里专门注入过一个缺 `type` 的按钮，断言 `button-type` 必须报错。
+   皮肤求解对比度（已求解卡面 ≥1、全部 ratio ≥ 4.5、无 fail、求解令牌齐全）· 字号/层级令牌纪律（kit.css 原始字号 0 / 数字 z-index 0 / coarse 块存在）·
+   **M3 新增 6 条**：提示/横幅（tone 白名单、role 对应、图标已注入、关闭按钮有名称）· 状态块（空态三件套 + kind、错误块原因+出路+labelledby、骨架屏 aria-hidden 且在 aria-busy 容器内）· 保存四态（白名单、live region、时间线、error 带重试）· 字段 aria（helper 进 aria-describedby、失效写 aria-invalid）· 轻确认气泡结构 · 禁用原因可达（aria-disabled 必须有 aria-describedby 或 title）。
+   它是真会失败的：`test/smoke.js` 里专门注入过缺 `type` 的按钮与 6 种 M3 坏样本（改错 role、骨架屏移出 aria-busy、保存状态写非法值、删掉 aria-describedby、清空气泡描述、删掉禁用原因），断言对应 id 必须报错、恢复后全绿。
 4. **AI 约定**：`AGENTS.md` / 页面「复制 AI 约定」。每次新会话先贴，把"自由发挥"换成"先查图鉴、只用标准件、自检通过"。
 5. **皮肤求解也被断言**：`src/skin.js` 把 `data-m-solved` / `data-m-skin-ratio` 写在卡面上；自检第 17 条要求全部 ≥4.5:1，第 18 条要求令牌纪律；`npm run test:core` 在 Node 里扫 47 万+ 求解不变量（含 3,448 条抬升样例）；smoke 注入过「标成未达标」的卡面验证 `skin-contrast` 会红。
 
@@ -181,8 +189,9 @@ B + slotAlpha(alpha, 槽偏移) + auto + light → solveGlass → { F, G, C, alp
 
 ## 7. v0 边界（如实说）
 
-- **通知（v0.1.2）**：AntD 式溢出——最多同时 3 行逐行堆叠（新卡贴右下角、旧卡上移），第 4 张起顶掉最早一张、不排队；被顶掉 / 静音期间 / 错误级通知进入「通知历史」并标「待销项」（顶栏「通知历史」徽标显示数量），可在历史弹窗里单条销项（可反悔）、全部销项、清空已销项。另有 2.6–5.2 秒自动消失（上限 12 秒）、同文案合并、悬停/聚焦暂停、action 撤销、静音 60 秒汇总。仍缺：error 通知带「重试」动作、行内错误 / Banner / Empty / Skeleton / ErrorBlock、保存四态指示器；通知历史目前只在本次会话内存里（≤60 条，不落盘）。
-- **M2 求解首版的范围（v0.2.2）**：只解页面上的玻璃卡面 `.m-card`；**浮层（dialog / menu / select / tooltip / toast）仍走静态令牌，尚未求解**（M3 接：弹窗背板是面纱合成色、浮层在卡片之上时采样要另算）。
+- **反馈与状态件（v0.3.0，M3 第一批）**：已补 `.m-alert`（inline / banner，4 tone，自动 role 与图标，可关）、`.m-empty`（4 kind，三件套断言）、`.m-skeleton`（4 shape + 可选宽度，自动 aria-hidden，外层 aria-busy + `.m-sr-only` 文案）、`.m-error`（原因 + 出路，`data-m-retry` → `m-retry`）、`.m-save` 四态（`setSaveState` + rev 竞态保护 + `m-save-retry`）、轻确认气泡 `[data-m-popover]`（Zag popover 1.49.4）、错误 toast 重试标准写法、字段 aria 自动关联、`aria-disabled` 禁用原因规范。**仍缺（M3 第二、三批）**：组件状态实验室（切内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功）、故障注入最小版、`COMPONENT-CONTRACT.md`（状态矩阵 + API 表 + 反馈选择表）、tabs 方向键断言、浮层求解（dialog / menu / select / tooltip / toast / popover 仍走静态令牌）与真实像素对账；`.m-save` 的 rev 与时间只在内存，不落盘；`.m-alert` 关闭只置 `hidden`，由应用决定是否记住；气泡不 portal、箭头是纯色（无描边）；`ErrorBoundary` 组件层 = `.m-error` 占位 + 重试，运行时全局捕获归 M4 壳层。
+- **通知（v0.1.2）**：AntD 式溢出——最多同时 3 行逐行堆叠（新卡贴右下角、旧卡上移），第 4 张起顶掉最早一张、不排队；被顶掉 / 静音期间 / 错误级通知进入「通知历史」并标「待销项」（顶栏「通知历史」徽标显示数量），可在历史弹窗里单条销项（可反悔）、全部销项、清空已销项。另有 2.6–5.2 秒自动消失（上限 12 秒）、同文案合并、悬停/聚焦暂停、action 撤销、静音 60 秒汇总；通知历史只在本次会话内存里（≤60 条，不落盘）。
+- **M2 求解首版的范围（v0.2.2）**：只解页面上的玻璃卡面 `.m-card`；**浮层（dialog / menu / select / tooltip / toast / popover）仍走静态令牌，尚未求解**（M3 第三批接：弹窗背板是面纱合成色、浮层在卡片之上时采样要另算）。
 - **壁纸边界**：导入的壁纸只在本次会话内存（刷新回默认渐变）；只接受 `image/*` 且 ≤24 MB；取色是整图色调均值（不做分区取色——分区在皮肤驱动的每卡采样里）；自适应面纱只调 `--m-scrim-pct`，不改色板；`createSkin({ canvas })` 在别的项目复用时，需要同样把壁纸画进传入的 canvas，并在换图后调用 `skin.solve()`。
 - 采样画布 200×125 是均值模型：未建模 `backdrop-filter` 的 `saturate()`、显示器色域、子像素与文本抗锯齿；报告的 ratio 是模型值不是像素实测。
 - 自动抬升分支在图鉴默认壁纸 + α≥0.55 下不触发（默认 12:1 左右），由 core 扫描 3,448 例抬升 + fail 分支覆盖；报告里的「已抬升 / 未达标」徽标要真实场景才会亮。
@@ -190,17 +199,17 @@ B + slotAlpha(alpha, 槽偏移) + auto + light → solveGlass → { F, G, C, alp
 - 主题切换 / 滚动后求解是 rAF 异步（约 1 帧）；极低 α（<0.02）走裸文字分支已有逻辑但控制台滑杆下限是 0.55，暂未开放。
 - **浮层未 portal 到 body**：菜单 / 选择器 / 提示的 positioner 在标准件根内绝对定位（`z-index` 由 `--z-index` 给），祖先带 `transform` 或 `overflow: clip` 会被裁。图鉴已经避开；新壳要么别给祖先加裁剪，要么 v1 改成 portal 并把浮层纳入求解目标。
 - **选择器未接 hidden native select**，表单提交/必填校验未接；**combobox（可搜索）、日期选择、数据表格、树、命令面板**未做。
-- **图标 16 个**，按需扩充。
+- **图标 21 个**，按需扩充。
 - **契约自检是结构与约定检查**，不是完整 WCAG 审计；对比度、读屏实测、真实键盘遍历仍要靠 smoke 测试与人工。
 - 主题切换只重写变量、不重排 DOM，但 49 角色 × 每次滑动都会重算（毫秒级）；求解由皮肤驱动在 rAF 里完成，可见卡面在下一帧切到新解。
-- 依赖版本：Zag 包 1.49.3–1.49.5（`overrides` 锁定 core/types/utils/store/dom 1.49.4），esbuild 0.28.2；`monet-kit.js` 约 280 KB、`kit.bundle.js` 约 343 KB（已压缩）。
+- 依赖版本：Zag 包 1.49.3–1.49.5（`overrides` 锁定 core/types/utils/store/dom 1.49.4；`@zag-js/popover` 固定 1.49.4），esbuild 0.28.2；`monet-kit.js` 约 303 KB、`kit.bundle.js` 约 405 KB（已压缩）。
 
 ## 8. 命令
 
 ```bash
 npm run build       # 生成 tokens.css + 颜色/令牌扫描 + 打包 kit.bundle.js 与 monet-kit.js
 npm run test:core   # Node：core.js 求解不变量扫描（47 万+ 断言）
-npm run check       # build + test:core + test/smoke.js（无头 Chrome/Edge，53 项断言；CHROME_PATH 可指定浏览器）
+npm run check       # build + test:core + test/smoke.js（无头 Chrome/Edge，73 项断言；CHROME_PATH 可指定浏览器）
 npm run shots     # 巡检截图到 shots/
 node test/smoke.js --shots   # 断言同时把关键状态截到 shots/0x-*.png
 ```
@@ -213,4 +222,4 @@ node test/smoke.js --shots   # 断言同时把关键状态截到 shots/0x-*.png
 
 ## 10. 进度与路线（v0.0.4）
 
-对照《前端交互动作 · 数据类型 · 组件映射 v0.0.4》的逐项状态（已做/部分/未做/N/A+理由）、通知生命周期与 §4 的对应、以及 M2–M5 里程碑，见 `docs/PROGRESS-v0.0.4.md`。现状：M1 标准件与通知生命周期已完成；**M2 皮肤驱动首版完成**（可见 `.m-card` 求解 + 求解报告 + 令牌纪律/44px 热区 + 自定义壁纸/自适应面纱/滚动条跟随主题）；下一步 M3：反馈/状态件补齐（Banner/InlineAlert/Empty/Skeleton/ErrorBlock/保存四态/Popover 轻确认）+ 浮层求解 + 组件状态实验室 + 契约表；M4 并入 `monet-glass-shell` 做壳层。
+对照《前端交互动作 · 数据类型 · 组件映射 v0.0.4》的逐项状态（已做/部分/未做/N/A+理由）、通知生命周期与 §4 的对应、以及 M2–M5 里程碑，见 `docs/PROGRESS-v0.0.4.md`；M3 缺件规格与批次见 `docs/M3-GAPS.md`。现状：M1 标准件与通知生命周期已完成；M2 皮肤驱动首版完成（可见 `.m-card` 求解 + 求解报告 + 令牌纪律/44px 热区 + 自定义壁纸/自适应面纱/滚动条跟随主题）；**M3 第一批（v0.3.0）已落地**：`.m-alert` / `.m-empty` / `.m-skeleton` / `.m-error` / `.m-save` 四态 / `[data-m-popover]` 轻确认 / 错误 toast 重试 / 字段 aria / 禁用原因（18 样例 · 24 断言 · 73 smoke）；M3 剩余：状态实验室 + 故障注入 + `COMPONENT-CONTRACT.md` + tabs 方向键断言（第二批）与浮层求解 + 真实像素对账（第三批）；M4 并入 `monet-glass-shell` 做壳层。

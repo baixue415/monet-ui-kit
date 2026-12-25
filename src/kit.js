@@ -3,6 +3,7 @@
 import { VanillaMachine, normalizeProps, spreadProps } from '@zag-js/vanilla';
 import * as dialog from '@zag-js/dialog';
 import * as menu from '@zag-js/menu';
+import * as popover from '@zag-js/popover';
 import * as select from '@zag-js/select';
 import * as tabs from '@zag-js/tabs';
 import * as tooltip from '@zag-js/tooltip';
@@ -29,6 +30,10 @@ const ICONS = {
   image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   bell: '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
   'bell-off': '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M8.7 3A6 6 0 0 1 18 8c0 1.8.2 3.2.6 4.3M17 17H4a1 1 0 0 1-.7-1.7C4.6 14 6 12.5 6 8c0-.7.1-1.3.3-1.9M10.3 21a2 2 0 0 0 3.4 0M2 2l20 20"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  'circle-x': '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
 };
 
 let uidSeq = 0;
@@ -45,6 +50,150 @@ export function hydrateIcons(scope = document) {
     el.innerHTML = `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[key]}</svg>`;
     el.dataset.mIconReady = key;
   });
+}
+
+/* ---------- 新标准件水合：提示 / 状态块 / 字段 aria / 保存四态 ---------- */
+
+const ALERT_TONES = ['info', 'success', 'warning', 'error'];
+const ALERT_ICON = { info: 'info', success: 'circle-check', warning: 'alert', error: 'circle-x' };
+const EMPTY_KINDS = ['first', 'no-result', 'cleared', 'forbidden'];
+const SAVE_STATES = ['dirty', 'saving', 'saved', 'error'];
+const SAVE_LABEL = { dirty: '未保存', saving: '保存中…', saved: '已保存于 {time}', error: '保存失败' };
+const SAVE_CLASS = { dirty: 'Dirty', saving: 'Saving', saved: 'Saved', error: 'Error' };
+
+const pad2 = n => String(n).padStart(2, '0');
+const clockHM = () => {
+  const d = new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+};
+const escText = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ensureIconClass = el => { if (!el.classList.contains('m-icon')) el.classList.add('m-icon'); };
+
+export function hydrateAlerts(scope = document) {
+  scope.querySelectorAll('.m-alert').forEach(el => {
+    const tone = ALERT_TONES.includes(el.dataset.tone) ? el.dataset.tone : 'info';
+    if (el.dataset.tone !== tone) el.dataset.tone = tone;
+    if (!el.dataset.layout) el.dataset.layout = 'inline';
+    const role = tone === 'warning' || tone === 'error' ? 'alert' : 'status';
+    if (el.getAttribute('role') !== role) el.setAttribute('role', role);
+    const icon = el.querySelector('.m-alert__icon');
+    if (icon) {
+      ensureIconClass(icon);
+      if (!icon.dataset.mIcon) icon.dataset.mIcon = ALERT_ICON[tone];
+    }
+  });
+  hydrateIcons(scope);
+}
+
+export function hydrateStateBlocks(scope = document) {
+  scope.querySelectorAll('.m-empty').forEach(el => {
+    const kind = EMPTY_KINDS.includes(el.dataset.kind) ? el.dataset.kind : 'first';
+    if (el.dataset.kind !== kind) el.dataset.kind = kind;
+    const icon = el.querySelector('.m-empty__icon');
+    if (icon) {
+      ensureIconClass(icon);
+      if (!icon.dataset.mIcon) icon.dataset.mIcon = kind === 'forbidden' ? 'lock' : 'inbox';
+    }
+  });
+  scope.querySelectorAll('.m-skeleton').forEach(el => {
+    if (el.getAttribute('aria-hidden') !== 'true') el.setAttribute('aria-hidden', 'true');
+  });
+  scope.querySelectorAll('.m-error').forEach(el => {
+    if (el.getAttribute('role') !== 'alert') el.setAttribute('role', 'alert');
+    const title = el.querySelector('.m-error__title');
+    if (title) {
+      if (!title.id) title.id = uid('m-error-title');
+      if (!el.hasAttribute('aria-labelledby')) el.setAttribute('aria-labelledby', title.id);
+    }
+    const icon = el.querySelector('.m-error__icon');
+    if (icon) {
+      ensureIconClass(icon);
+      if (!icon.dataset.mIcon) icon.dataset.mIcon = 'alert';
+    }
+  });
+  hydrateIcons(scope);
+}
+
+/* 字段：helper 自动配 id 并写进 aria-describedby；data-invalid ↔ aria-invalid 双向同步 */
+export function bindFieldA11y(scope = document) {
+  scope.querySelectorAll('.m-field').forEach(field => {
+    const input = field.querySelector('.m-field__input');
+    if (!input) return;
+    const helper = field.querySelector('.m-field__helper');
+    if (helper) {
+      if (!helper.id) helper.id = uid('m-fh');
+      const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (!ids.includes(helper.id)) {
+        ids.push(helper.id);
+        input.setAttribute('aria-describedby', ids.join(' '));
+      }
+    }
+    const sync = () => {
+      if (field.hasAttribute('data-invalid')) {
+        if (input.getAttribute('aria-invalid') !== 'true') input.setAttribute('aria-invalid', 'true');
+      } else if (input.hasAttribute('aria-invalid')) {
+        input.removeAttribute('aria-invalid');
+      }
+    };
+    sync();
+    if (!field.__mFieldObs) {
+      field.__mFieldObs = new MutationObserver(sync);
+      field.__mFieldObs.observe(field, { attributes: true, attributeFilter: ['data-invalid'] });
+    }
+  });
+}
+
+function renderSave(el) {
+  const state = SAVE_STATES.includes(el.dataset.state) ? el.dataset.state : 'dirty';
+  if (el.dataset.state !== state) el.dataset.state = state;
+  if (el.getAttribute('role') !== 'status') el.setAttribute('role', 'status');
+  if (el.getAttribute('aria-live') !== 'polite') el.setAttribute('aria-live', 'polite');
+  if (el.getAttribute('aria-atomic') !== 'true') el.setAttribute('aria-atomic', 'true');
+  let at = '';
+  if (state === 'saved') {
+    if (!el.__mSavedAt) el.__mSavedAt = clockHM();
+    at = el.dataset.savedAt || el.__mSavedAt;
+  }
+  const tpl = el.dataset['label' + SAVE_CLASS[state]] || SAVE_LABEL[state];
+  const text = tpl.replace('{time}', at);
+  const sig = state + '|' + text;
+  if (el.__mSaveSig === sig) return;
+  el.__mSaveSig = sig;
+  const icon = state === 'dirty'
+    ? '<span class="m-save__dot" aria-hidden="true"></span>'
+    : state === 'saving'
+      ? '<span class="m-save__spinner" aria-hidden="true"></span>'
+      : `<span class="m-save__icon" data-m-icon="${state === 'saved' ? 'check' : 'alert'}"></span>`;
+  const retry = state === 'error'
+    ? '<button type="button" class="m-btn m-save__retry" data-variant="text" data-size="sm" data-m-save-retry>重试</button>'
+    : '';
+  el.innerHTML = `${icon}<span class="m-save__text">${escText(text)}</span>${retry}`;
+  hydrateIcons(el);
+}
+
+export function hydrateSaves(scope = document) {
+  scope.querySelectorAll('[data-m-save]').forEach(el => {
+    if (el.dataset.saveRev === undefined) el.dataset.saveRev = '0';
+    if (!SAVE_STATES.includes(el.dataset.state)) el.dataset.state = 'dirty';
+    renderSave(el);
+  });
+}
+
+/* 保存四态 API：saving / dirty 会换 rev（作废在途请求）；saved / error 带旧 rev 一律丢弃 */
+export function setSaveState(el, state, opts = {}) {
+  if (!el || !SAVE_STATES.includes(state)) {
+    return { applied: false, rev: el ? +(el.dataset.saveRev || 0) : 0 };
+  }
+  let rev = +(el.dataset.saveRev || 0);
+  if (opts.rev != null && +opts.rev !== rev) return { applied: false, rev };
+  if (state === 'saving' || state === 'dirty') {
+    rev += 1;
+    el.dataset.saveRev = String(rev);
+  }
+  if (state === 'saved') el.dataset.savedAt = opts.at || clockHM();
+  el.dataset.state = state;
+  renderSave(el);
+  return { applied: true, rev };
 }
 
 function bindSliders(scope) {
@@ -280,6 +429,64 @@ function bindTooltips(scope) {
     machine.subscribe(render);
     render();
     root.__kit = { machine, setOpen: v => api.setOpen(v) };
+  });
+}
+
+function bindPopovers(scope) {
+  scope.querySelectorAll('[data-m-popover]').forEach(root => {
+    if (root.dataset.mReady) return;
+    root.dataset.mReady = '1';
+    const trigger = part(root, 'trigger');
+    const positioner = part(root, 'positioner');
+    const content = part(root, 'content');
+    const title = part(root, 'title');
+    const description = part(root, 'description');
+    const close = part(root, 'close-trigger');
+    const arrow = part(root, 'arrow');
+    const arrowTip = root.querySelector('[data-part="arrow-tip"]');
+    const machine = new VanillaMachine(popover.machine, {
+      id: uid('popover'),
+      modal: false,
+      portalled: false,
+      autoFocus: true,
+      restoreFocus: true,
+      closeOnInteractOutside: true,
+      closeOnEscape: true,
+      translations: { closeTriggerLabel: '关闭' },
+      positioning: { placement: root.dataset.placement || 'bottom', gutter: 10 },
+    });
+    let api;
+    const render = () => {
+      api = popover.connect(machine.service, normalizeProps);
+      if (trigger) spreadProps(trigger, api.getTriggerProps());
+      if (positioner) spreadProps(positioner, api.getPositionerProps());
+      spreadProps(content, api.getContentProps());
+      if (title) spreadProps(title, api.getTitleProps());
+      if (description) spreadProps(description, api.getDescriptionProps());
+      if (arrow) spreadProps(arrow, api.getArrowProps());
+      if (arrowTip) spreadProps(arrowTip, api.getArrowTipProps());
+      if (close) {
+        spreadProps(close, api.getCloseTriggerProps());
+        /* 有可见文字的关闭按钮：让可访问名称跟可见文案一致（取消），无文字时才用「关闭」 */
+        const vis = (close.textContent || '').trim();
+        if (vis) close.setAttribute('aria-label', vis);
+      }
+      root.dataset.state = api.open ? 'open' : 'closed';
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    root.querySelectorAll('[data-m-popover-confirm]').forEach(b => {
+      b.addEventListener('click', () => {
+        root.dispatchEvent(new CustomEvent('m-confirm', { bubbles: true }));
+        api.setOpen(false);
+      });
+    });
+    root.__kit = {
+      open: () => api.setOpen(true),
+      close: () => api.setOpen(false),
+      setOpen: v => api.setOpen(v),
+    };
   });
 }
 
@@ -609,23 +816,60 @@ function ensureDelegation() {
       ev.preventDefault();
       api.openDialog(opener.dataset.mDialogOpen, opener);
     }
+    const alertClose = ev.target.closest('[data-m-alert-close]');
+    if (alertClose) {
+      const alert = alertClose.closest('.m-alert');
+      if (alert) {
+        alert.hidden = true;
+        alert.dispatchEvent(new CustomEvent('m-dismiss', { bubbles: true }));
+      }
+      return;
+    }
+    const retry = ev.target.closest('[data-m-retry]');
+    if (retry) {
+      const block = retry.closest('.m-error');
+      if (block) block.dispatchEvent(new CustomEvent('m-retry', { bubbles: true, detail: { kind: block.dataset.errorKind || '' } }));
+      return;
+    }
+    const saveRetry = ev.target.closest('[data-m-save-retry]');
+    if (saveRetry) {
+      const save = saveRetry.closest('[data-m-save]');
+      if (save) save.dispatchEvent(new CustomEvent('m-save-retry', { bubbles: true }));
+    }
   });
 }
 
 const api = {
-  version: '0.1.2',
+  version: '0.3.0',
   start(scope = document) {
     hydrateIcons(scope);
+    hydrateAlerts(scope);
+    hydrateStateBlocks(scope);
+    bindFieldA11y(scope);
+    hydrateSaves(scope);
     bindSliders(scope);
     bindDialogs(scope);
     bindMenus(scope);
     bindSelects(scope);
     bindTabs(scope);
     bindTooltips(scope);
+    bindPopovers(scope);
     ensureDelegation();
     ensureToasts();
   },
   hydrateIcons,
+  hydrateAlerts,
+  hydrateStateBlocks,
+  bindFieldA11y,
+  hydrateSaves,
+  setSaveState,
+  popover(scope) {
+    let root;
+    if (typeof scope === 'string') root = document.querySelector(scope);
+    else if (scope && scope.hasAttribute && scope.hasAttribute('data-m-popover')) root = scope;
+    else root = (scope || document).querySelector('[data-m-popover]');
+    return root?.__kit;
+  },
   openDialog(id, opener) {
     const root = document.getElementById(id);
     if (root?.__kit) root.__kit.open(opener || null);

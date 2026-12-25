@@ -6,3 +6,11 @@ Thumbs.db
 
 # smoke --shots 产生的回归截图（可随时重生成，不入库；保留精选巡检图 shots/s*.png）
 shots/0*.png
+shots/s01-*.png
+shots/s03-*.png
+shots/s05-*.png
+shots/s06-*.png
+shots/s09-*.png
+shots/s10-*.png
+shots/s11-*.png
+shots/s12-*.png

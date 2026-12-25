@@ -5,7 +5,7 @@
 | 组件 | 用途 / 位置 | 许可 | 说明 |
 |---|---|---|---|
 | **material-color-utilities**（Google） | `vendor/mcu.iife.js`（0.4.0 的 IIFE 打包产物，来源为 `monet-glass-shell` 同一份） | Apache-2.0 | 用于 HCT 色彩空间、Scheme*、MaterialDynamicColors、QuantizerCelebi、Score 等；再分发时请保留上游许可与声明（见上游仓库 `material-foundation/material-color-utilities`）。 |
-| **Zag.js**（`@zag-js/vanilla`、`dialog`、`menu`、`select`、`tabs`、`tooltip`、`toast`、`collection` 等，1.49.x） | 打包进 `kit.bundle.js` 与 `monet-kit.js` | MIT | dialog / menu / select / tabs / tooltip / toast 的键盘、焦点、定位与可访问性状态机；`node_modules/@zag-js/*` 内附许可文本。 |
+| **Zag.js**（`@zag-js/vanilla`、`dialog`、`menu`、`select`、`tabs`、`tooltip`、`toast`、`popover`、`collection` 等，1.49.x） | 打包进 `kit.bundle.js` 与 `monet-kit.js` | MIT | dialog / menu / select / tabs / tooltip / toast / popover 的键盘、焦点、定位与可访问性状态机；`node_modules/@zag-js/*` 内附许可文本。 |
 | **Lucide icons** | `src/kit.js` 的 `ICONS`（部分路径数据改写自 Lucide） | ISC | 图标以 24×24、stroke=currentColor 的内联 SVG 形式打包。 |
 | **esbuild** | 仅构建期（`build.mjs`） | MIT | 不随产物分发。 |
 

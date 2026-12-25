@@ -2,6 +2,9 @@
 import { VARIANTS, SIZES } from './kit.js';
 
 const BADGE_TONES = ['primary', 'tertiary', 'error', 'outline'];
+const ALERT_TONES = ['info', 'success', 'warning', 'error'];
+const EMPTY_KINDS = ['first', 'no-result', 'cleared', 'forbidden'];
+const SAVE_STATES = ['dirty', 'saving', 'saved', 'error'];
 const COLOR_DECL = /(?:^|;)\s*(color|background|background-color|border-color|border-top-color|border-right-color|border-bottom-color|border-left-color|outline-color)\s*:/i;
 
 function check(id, name, detail, ok) {
@@ -188,6 +191,115 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     const missing = need.filter(k => !cs.getPropertyValue(k).trim());
     const ok = a.kitRawFontSizes === 0 && a.kitRawZIndex === 0 && a.coarseRules >= 1 && missing.length === 0;
     items.push(check('tokens-scale', '字号 / 间距 / 层级令牌化且 coarse 热区就绪', `kit.css 原始字号 ${a.kitRawFontSizes} · 数字 z-index ${a.kitRawZIndex} · coarse 块 ${a.coarseRules} · 缺令牌 ${missing.length}`, ok));
+  }
+
+  /* 19. 提示 / 横幅：tone、role、图标、关闭按钮名称 */
+  {
+    const alerts = all('.m-alert');
+    const bad = alerts.filter(el => {
+      const tone = el.dataset.tone;
+      if (!ALERT_TONES.includes(tone)) return true;
+      if (el.dataset.layout !== 'inline' && el.dataset.layout !== 'banner') return true;
+      const wantRole = tone === 'warning' || tone === 'error' ? 'alert' : 'status';
+      if (el.getAttribute('role') !== wantRole) return true;
+      const icon = el.querySelector('.m-alert__icon');
+      if (!icon || !icon.querySelector('svg') || icon.getAttribute('aria-hidden') !== 'true') return true;
+      const hasText = !!((el.querySelector('.m-alert__title')?.textContent || '').trim() || (el.querySelector('.m-alert__desc')?.textContent || '').trim());
+      return !hasText;
+    });
+    const closers = all('.m-alert [data-m-alert-close]');
+    const badClose = closers.filter(b => !(b.getAttribute('aria-label') || '').trim());
+    items.push(check('alert-a11y', '提示 / 横幅：tone 合法、role 对应、图标已注入、关闭按钮有名称', `${alerts.length} 条提示，不合格 ${bad.length} 条 · 关闭按钮缺名称 ${badClose.length} 个`, alerts.length > 0 && bad.length === 0 && badClose.length === 0));
+  }
+
+  /* 20. 状态块：空态三件套 / 错误块原因+出路 / 骨架屏装饰语义 */
+  {
+    const empties = all('.m-empty');
+    const badEmpty = empties.filter(el => {
+      if (!EMPTY_KINDS.includes(el.dataset.kind)) return true;
+      const title = (el.querySelector('.m-empty__title')?.textContent || '').trim();
+      const desc = (el.querySelector('.m-empty__desc')?.textContent || '').trim();
+      const cta = el.querySelector('.m-empty__actions .m-btn');
+      return !title || !desc || !cta || !!el.querySelector('.m-skeleton');
+    });
+    const errors = all('.m-error');
+    const badError = errors.filter(el => {
+      if (el.getAttribute('role') !== 'alert') return true;
+      const title = el.querySelector('.m-error__title');
+      const desc = (el.querySelector('.m-error__desc')?.textContent || '').trim();
+      if (!title || !(title.textContent || '').trim() || !desc) return true;
+      if (!title.id || el.getAttribute('aria-labelledby') !== title.id) return true;
+      const hasRetry = !!el.querySelector('[data-m-retry]');
+      const hasAlt = [...el.querySelectorAll('.m-error__actions .m-btn')].some(b => !b.hasAttribute('data-m-retry'));
+      return hasRetry ? false : !hasAlt;
+    });
+    const skels = all('.m-skeleton');
+    const badSkel = skels.filter(el => el.getAttribute('aria-hidden') !== 'true' || !el.closest('[aria-busy="true"]'));
+    items.push(check('state-blocks', '状态块：空态三件套 · 错误块原因+出路 · 骨架屏装饰语义', `${empties.length} 个空态（不合格 ${badEmpty.length}）· ${errors.length} 个错误块（不合格 ${badError.length}）· ${skels.length} 块骨架（不合格 ${badSkel.length}）`, empties.length > 0 && errors.length > 0 && skels.length > 0 && badEmpty.length + badError.length + badSkel.length === 0));
+  }
+
+  /* 21. 保存四态 */
+  {
+    const saves = all('[data-m-save]');
+    const bad = saves.filter(el => {
+      const state = el.dataset.state;
+      if (!SAVE_STATES.includes(state)) return true;
+      if (el.getAttribute('role') !== 'status' || el.getAttribute('aria-live') !== 'polite') return true;
+      const text = (el.querySelector('.m-save__text')?.textContent || '').trim();
+      if (!text) return true;
+      if (state === 'saved' && !/\d{1,2}:\d{2}/.test(text)) return true;
+      const retry = el.querySelector('[data-m-save-retry]');
+      if (state === 'error') return !retry || retry.tagName !== 'BUTTON';
+      return !!retry;
+    });
+    const withRetry = saves.filter(el => el.dataset.state === 'error' && el.querySelector('[data-m-save-retry]')).length;
+    items.push(check('save-states', '保存四态：状态白名单 · live region · 时间线 · 失败带重试', `${saves.length} 个保存指示器（不合格 ${bad.length}）· error 态带重试 ${withRetry} 个`, saves.length > 0 && bad.length === 0 && withRetry > 0));
+  }
+
+  /* 22. 字段 aria 自动关联 */
+  {
+    const fields = all('.m-field');
+    const withHelper = fields.filter(f => f.querySelector('.m-field__helper') && f.querySelector('.m-field__input'));
+    const bad = [];
+    fields.forEach(f => {
+      const input = f.querySelector('.m-field__input');
+      if (!input) return;
+      const helper = f.querySelector('.m-field__helper');
+      const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      if (helper && (!helper.id || !ids.includes(helper.id))) bad.push(f);
+      if (f.hasAttribute('data-invalid') && input.getAttribute('aria-invalid') !== 'true') bad.push(f);
+      ids.forEach(id => { if (!document.getElementById(id)) bad.push(f); });
+    });
+    const invalidCount = fields.filter(f => f.hasAttribute('data-invalid')).length;
+    items.push(check('field-aria', '字段 aria 自动关联：helper 进 aria-describedby · 失效写 aria-invalid', `${withHelper.length} 个带 helper 的字段 · 失效字段 ${invalidCount} 个 · 不合格 ${bad.length}`, withHelper.length > 0 && invalidCount > 0 && bad.length === 0));
+  }
+
+  /* 23. 轻确认气泡结构 */
+  {
+    const pops = all('[data-m-popover]');
+    const bad = pops.filter(el => {
+      const need = ['trigger', 'positioner', 'content', 'title', 'description'];
+      if (need.some(p => !el.querySelector(`[data-part="${p}"]`))) return true;
+      const title = (el.querySelector('[data-part="title"]')?.textContent || '').trim();
+      const desc = (el.querySelector('[data-part="description"]')?.textContent || '').trim();
+      if (!title || !desc) return true;
+      const trigger = el.querySelector('[data-part="trigger"]');
+      if (!trigger || !['button', 'submit', 'reset'].includes((trigger.getAttribute('type') || '').toLowerCase())) return true;
+      return !(el.querySelector('[data-part="close-trigger"]') || el.querySelector('[data-m-popover-confirm]'));
+    });
+    items.push(check('popover-structure', '轻确认气泡结构完整：trigger / content / 标题 / 描述 / 关闭或确认', `${pops.length} 个气泡，不合格 ${bad.length} 个`, pops.length > 0 && bad.length === 0));
+  }
+
+  /* 24. 需要解释的禁用都有可达原因 */
+  {
+    const dis = all('.m-btn[aria-disabled="true"], .m-icon-btn[aria-disabled="true"]');
+    const bad = dis.filter(el => {
+      const title = (el.getAttribute('title') || '').trim();
+      const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      const fromDesc = ids.some(id => (document.getElementById(id)?.textContent || '').trim());
+      return !(title || fromDesc);
+    });
+    items.push(check('disabled-reason', '需要解释的禁用（aria-disabled）都有可达原因', `${dis.length} 个 aria-disabled 控件，缺原因 ${bad.length} 个`, dis.length > 0 && bad.length === 0));
   }
 
   const passed = items.filter(i => i.pass).length;

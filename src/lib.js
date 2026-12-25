@@ -12,6 +12,8 @@ const lib = {
   menu: MonetKit.menu,
   select: MonetKit.select,
   tabs: MonetKit.tabs,
+  popover: MonetKit.popover,
+  setSaveState: MonetKit.setSaveState,
   muteToasts: MonetKit.muteToasts,
   unmuteToasts: MonetKit.unmuteToasts,
   toastsMuted: MonetKit.toastsMuted,

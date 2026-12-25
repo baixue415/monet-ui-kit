@@ -137,6 +137,14 @@ MonetKit.toast({
   action: { label: '撤销', onClick: () => undoDelete() },
 });
 
+// 错误级：必须给出路 —— 带「重试 / 去处理」action，或在 description 里指向页面内的 .m-error / .m-alert
+MonetKit.toast({
+  title: '保存失败',
+  description: '网络中断，内容仍在本机。',
+  tone: 'error',
+  action: { label: '重试', onClick: () => retrySave() },
+});
+
 // 溢出策略（AntD 式）：最多同时 3 张，第 4 张顶掉最早一张、不排队；
 // 被顶掉 / 静音期间的通知会进「通知历史」，可在顶栏「通知历史」里回看并销项。
 // 暂时屏蔽（默认 60 秒；期间新通知不弹但记入历史，恢复时汇总条数）：
@@ -149,16 +157,108 @@ MonetKit.setToastDone(id, true);`,
 <span class="m-badge" data-tone="tertiary">tertiary</span>
 <span class="m-badge" data-tone="error">error</span>
 <span class="m-badge" data-tone="outline">outline</span>`,
+  alert: `<!-- 行内提示：放在卡片 / 表单内，跟随内容流；图标由 Kit 按 tone 自动注入 -->
+<div class="m-alert" data-layout="inline" data-tone="warning">
+  <span class="m-alert__icon" data-part="icon"></span>
+  <div class="m-alert__body">
+    <p class="m-alert__title">壁纸偏亮：深色卡面的文字对比度可能不足</p>
+    <p class="m-alert__desc">把面纱浓度调到 60% 以上，或换一张更暗的壁纸。</p>
+  </div>
+  <button type="button" class="m-btn" data-variant="text" data-size="sm">调整面纱</button>
+</div>
+
+<!-- 横幅：区域级、通栏、可关闭；点关闭隐藏并冒泡 m-dismiss -->
+<div class="m-alert" data-layout="banner" data-tone="info">
+  <span class="m-alert__icon" data-part="icon"></span>
+  <div class="m-alert__body">
+    <p class="m-alert__title">发现 3 个可恢复的草稿</p>
+    <p class="m-alert__desc">上次退出时有未保存的编辑，可逐个恢复或丢弃。</p>
+  </div>
+  <button type="button" class="m-btn" data-variant="tonal" data-size="sm">恢复</button>
+  <button type="button" class="m-icon-btn" data-size="sm" data-m-alert-close aria-label="关闭提示">
+    <span class="m-icon" data-m-icon="x"></span>
+  </button>
+</div>`,
+  empty: `<div class="m-empty" data-kind="no-result">
+  <span class="m-empty__icon" data-part="icon"></span>
+  <h3 class="m-empty__title">没有找到匹配的工作区</h3>
+  <p class="m-empty__desc">试试更短的关键词，或清除筛选看看全部 12 个工作区。</p>
+  <div class="m-empty__actions">
+    <button type="button" class="m-btn" data-variant="tonal" data-size="sm">清除筛选</button>
+  </div>
+</div>
+
+<!-- data-kind: first 首次使用 | no-result 筛选无结果 | cleared 清空后 | forbidden 无权限（自动配锁图标）
+     说明 + 引导 + CTA 三件套必须齐；加载失败不得用 .m-empty，改用 .m-error -->`,
+  skeleton: `<div class="m-skeleton-group" aria-busy="true">
+  <span class="m-sr-only">正在加载工作区卡片…</span>
+  <span class="m-skeleton" data-shape="block"></span>
+  <span class="m-skeleton" data-shape="title"></span>
+  <span class="m-skeleton" data-shape="line"></span>
+  <span class="m-skeleton" data-shape="line" data-width="short"></span>
+</div>
+
+<!-- data-shape: line | title | block | circle；data-width: short | medium（缺省 100%）
+     Kit 自动给每块加 aria-hidden="true"；外层容器负责 aria-busy="true" + .m-sr-only 文案 -->`,
+  error: `<div class="m-error" data-error-kind="network">
+  <span class="m-error__icon" data-part="icon" data-m-icon="alert"></span>
+  <div class="m-error__body">
+    <h3 class="m-error__title">工作区列表加载失败</h3>
+    <p class="m-error__desc">无法连接本地服务（E_TIMEOUT）。已保留当前筛选与草稿，没有内容丢失。</p>
+  </div>
+  <div class="m-error__actions">
+    <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-retry>
+      <span class="m-icon" data-m-icon="refresh"></span>重试
+    </button>
+    <button type="button" class="m-btn" data-variant="text" data-size="sm">查看诊断</button>
+  </div>
+</div>
+
+<!-- 能重试：data-m-retry（点击冒泡 m-retry，detail.kind = data-error-kind）
+     不能重试：不放 data-m-retry，但必须给替代出路（改输入 / 申请权限 / 返回） -->`,
+  popover: `<div class="m-popover" data-m-popover data-placement="bottom-start">
+  <button type="button" class="m-btn" data-variant="outlined" data-part="trigger">清空草稿</button>
+  <div class="m-popover__positioner" data-part="positioner">
+    <div class="m-popover__content" data-part="content">
+      <div class="m-popover__arrow" data-part="arrow"><span data-part="arrow-tip"></span></div>
+      <h3 class="m-popover__title" data-part="title">清空这份草稿？</h3>
+      <p class="m-popover__desc" data-part="description">只移除本机暂存的改动，原始文档不受影响。</p>
+      <div class="m-popover__footer">
+        <button type="button" class="m-btn" data-variant="text" data-size="sm" data-part="close-trigger">取消</button>
+        <button type="button" class="m-btn" data-variant="danger" data-size="sm" data-m-popover-confirm>清空</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 非模态轻确认：Esc / 外部点击关闭，焦点进层并归还 trigger；确认后关闭并冒泡 m-confirm
+     低风险可撤销 → 不确认；要防误触 → Popover；不可逆 / 高破坏 → Dialog -->`,
+  save: `<!-- 保存四态：dirty 未保存 | saving 保存中… | saved 已保存于 HH:mm | error 保存失败（内置重试） -->
+<span class="m-save" data-m-save data-state="saved" data-saved-at="12:03"></span>
+
+<script>
+  // 开始保存：拿到本次 rev；成功 / 失败都带回同一个 rev，过期结果会被丢弃
+  const { rev } = MonetKit.setSaveState(el, 'saving');
+  save().then(
+    () => MonetKit.setSaveState(el, 'saved', { rev }),
+    () => MonetKit.setSaveState(el, 'error', { rev }),
+  );
+  // 用户又改了内容 → 回到「未保存」，并作废在途的 rev
+  MonetKit.setSaveState(el, 'dirty');
+  // error 态内置「重试」按钮，点击冒泡 m-save-retry（不自动跳态，由应用再调 saving）
+  el.addEventListener('m-save-retry', () => MonetKit.setSaveState(el, 'saving'));
+</script>`,
 };
 
 export const AI_CONTRACT = `你在本项目里做界面时，只允许使用 Monet UI Kit（monet-ui-kit）。动手前先读 README.md，并在浏览器打开 index.html 看组件图鉴。
 
 硬性规则
-1. 只用图鉴里出现过的标准件与类名：m-btn / m-icon-btn / m-card / m-badge / m-field / m-switch / m-slider / m-select / m-menu / m-tooltip / m-tabs / m-dialog / m-toast。不要发明新组件、新前缀、新变体。
+1. 只用图鉴里出现过的标准件与类名：m-btn / m-icon-btn / m-card / m-badge / m-field / m-switch / m-slider / m-select / m-menu / m-tooltip / m-tabs / m-dialog / m-toast / m-alert / m-empty / m-skeleton / m-error / m-save / [data-m-popover]。不要发明新组件、新前缀、新变体。
 2. 不写颜色字面量，不写圆角、阴影、字号；只用 var(--md-sys-color-*) 与 var(--m-*)。需要新的颜色语义时，先用已有角色或先改 Kit 再使用。
 3. 按钮必须有显式 type；只含图标的按钮必须有 aria-label；图标只写 <span class="m-icon" data-m-icon="名称"></span>，名称必须在 Kit 图标表里。
-4. 浮层（对话框 / 菜单 / 选择器 / 提示 / 通知）只用 Kit 的结构（data-m-dialog / data-m-menu / data-m-select / data-m-tooltip / MonetKit.toast），不要手写定位、焦点陷阱、外部点击关闭。
+4. 浮层（对话框 / 菜单 / 选择器 / 轻确认气泡 / 提示 / 通知）只用 Kit 的结构（data-m-dialog / data-m-menu / data-m-select / data-m-popover / data-m-tooltip / MonetKit.toast），不要手写定位、焦点陷阱、外部点击关闭。
 5. 图鉴里没有的控件或状态：停下来先说明需求，先在图鉴补标准样例并通过契约自检，再在业务里使用。
-7. 反馈：成功/失败/可撤销结果只用 MonetKit.toast()（自带生命周期：默认 2.6–5.2 秒、上限 12 秒、同文案合并、最多同时 3 张，第 4 张起顶掉最早一张不排队、悬停/聚焦暂停）。被顶掉或静音期间的通知会进通知历史（MonetKit.toastHistory / 顶栏「通知历史」）可回看并销项；不要把 toast 当常驻日志堆屏——需要持续可见的错误写进页面内（行内错误 / Banner / 状态块）；可撤销动作必须提供 action「撤销」；暂时免打扰用 MonetKit.muteToasts()，不要自己写第二套 toast。
+7. 反馈：成功/失败/可撤销结果只用 MonetKit.toast()（自带生命周期：默认 2.6–5.2 秒、上限 12 秒、同文案合并、最多同时 3 张，第 4 张起顶掉最早一张不排队、悬停/聚焦暂停）。被顶掉或静音期间的通知会进通知历史（MonetKit.toastHistory / 顶栏「通知历史」）可回看并销项；不要把 toast 当常驻日志堆屏——需要持续可见的问题写进页面内：行内提示 / 横幅用 .m-alert（inline 或 banner），区块错误用 .m-error，空态用 .m-empty，加载用 .m-skeleton；error 级 toast 必须带 action（重试 / 去处理）或在 description 里指向页面内的 .m-error / .m-alert；可撤销动作必须提供 action「撤销」；暂时免打扰用 MonetKit.muteToasts()，不要自己写第二套 toast。
 8. 玻璃表面一律用 .m-card（或带 data-skin-name 的玻璃容器）：皮肤驱动（MonetKitLib.createSkin）会写 data-m-solved、--m-skin-bg、--m-skin-border、--m-hover-tint 与局部 --md-sys-color-* 覆盖；禁止在已求解卡片上手写颜色/背景，也不要覆盖这些变量；hover/active 染色只用 var(--m-hover-tint, …)。
-9. 完成后在浏览器打开 index.html，点右上角「契约自检」必须全部通过；说明里列出用到的标准件。`;
+9. 完成后在浏览器打开 index.html，点右上角「契约自检」必须全部通过；说明里列出用到的标准件。
+10. 确认与状态：低风险且可撤销的操作不弹确认；只想防误触用 [data-m-popover] 轻确认；不可逆 / 高破坏才用 [data-m-dialog]。保存状态一律用 .m-save + MonetKit.setSaveState（四态：dirty / saving / saved / error，saved 常驻「已保存于 HH:mm」，error 的「重试」冒泡 m-save-retry）；不要自己写已保存文本或第二套保存指示器。空态 .m-empty 必须齐「说明 + 引导 + CTA」，加载失败不得用空态（用 .m-error）；骨架屏 .m-skeleton 只做装饰并放在 aria-busy="true" 的容器里；需要解释原因的禁用用 aria-disabled="true" + aria-describedby，不用原生 disabled 硬藏原因。`;

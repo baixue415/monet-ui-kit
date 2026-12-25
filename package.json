@@ -1,6 +1,6 @@
 {
   "name": "monet-ui-kit",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Monet UI Kit：原生 HTML 标准件 + 莫奈主题皮肤驱动 + Zag 无头行为（Electron 套壳模板基座）",
   "main": "index.js",
   "scripts": {
@@ -27,6 +27,7 @@
     "@zag-js/collection": "^1.49.4",
     "@zag-js/dialog": "^1.49.4",
     "@zag-js/menu": "^1.49.3",
+    "@zag-js/popover": "1.49.4",
     "@zag-js/select": "^1.49.3",
     "@zag-js/tabs": "^1.49.4",
     "@zag-js/toast": "^1.49.4",

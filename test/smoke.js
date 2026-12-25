@@ -72,7 +72,7 @@ function check(name, cond, detail = '') {
       audit: window.__audit()
     })`);
     check('页面加载：MonetKit 与主题运行时已注入', boot.kit === 'object' && boot.theme === 'object');
-    check('标准样例 12 张、图标已水合', boot.demos === 12 && boot.icons > 20, `demos=${boot.demos} icons=${boot.icons}`);
+    check('标准样例 18 张、图标已水合', boot.demos === 18 && boot.icons > 20, `demos=${boot.demos} icons=${boot.icons}`);
     check('主题写入 49 个 M3 角色', boot.roles === 49 && /^#[0-9a-f]{6}$/i.test(boot.primary), `roles=${boot.roles} primary=${boot.primary}`);
     check('候选种子色：启动即从壁纸量化出 4 个、选中推荐项并只高亮 1 个', boot.seeds === 4 && boot.swatches === 4 && boot.seed0 !== '' && boot.seed0 === boot.cand0 && boot.seedPressed === 1, JSON.stringify({ seeds: boot.seeds, seed0: boot.seed0, cand0: boot.cand0, pressed: boot.seedPressed }));
     check('初始契约自检全部通过', boot.audit.failed.length === 0, `${boot.audit.passed}/${boot.audit.total}` + (boot.audit.failed.length ? ' 失败: ' + boot.audit.failed.map(f => f.id + '(' + f.detail + ')').join('; ') : ''));
@@ -371,7 +371,7 @@ function check(name, cond, detail = '') {
     await evalJS(`document.getElementById('btnAudit').click()`);
     await wait(350);
     const auditPanel = await evalJS(`(() => { const d = document.getElementById('dlg-audit'); return { open: d.dataset.state === 'open', summary: d.querySelector('[data-audit-summary]').textContent.replace(/\\s+/g, ' ').trim(), items: d.querySelectorAll('.audit__item').length, failed: d.querySelectorAll('.audit__item[data-pass="false"]').length }; })()`);
-    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 18 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
+    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 24 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
     if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/07-audit.png'));
     await pressKey('Escape', 'Escape', 27);
     await wait(250);
@@ -384,6 +384,240 @@ function check(name, cond, detail = '') {
     if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/08-roles.png'));
     await pressKey('Escape', 'Escape', 27);
     await wait(250);
+
+    /* ---------- M3：提示 / 状态块 / 字段 aria / 禁用原因 ---------- */
+    const alerts = await evalJS(`(() => {
+      const demo = document.querySelector('[data-demo-id="alert"]');
+      const err = demo.querySelector('.m-alert[data-tone="error"]');
+      const ok = demo.querySelector('.m-alert[data-tone="success"]');
+      const info = demo.querySelector('.m-alert[data-tone="info"]');
+      const icon = el => { const i = el.querySelector('.m-alert__icon'); return i ? i.dataset.mIcon + '|' + !!i.querySelector('svg') + '|' + i.getAttribute('aria-hidden') : ''; };
+      return { n: demo.querySelectorAll('.m-alert').length, errRole: err.getAttribute('role'), okRole: ok.getAttribute('role'), infoRole: info.getAttribute('role'), errIcon: icon(err), okIcon: icon(ok), infoIcon: icon(info), layout: err.dataset.layout };
+    })()`);
+    check('提示 / 横幅：warning·error → role=alert，info·success → role=status；图标按 tone 注入且对读屏隐藏', alerts.n === 4 && alerts.errRole === 'alert' && alerts.okRole === 'status' && alerts.infoRole === 'status' && alerts.errIcon === 'circle-x|true|true' && alerts.okIcon === 'circle-check|true|true' && alerts.infoIcon === 'info|true|true' && alerts.layout === 'banner', JSON.stringify(alerts));
+
+    const alertClose = await evalJS(`(() => {
+      window.__m3 = { dismiss: 0, retry: null, saveRetry: 0, confirm: 0 };
+      document.addEventListener('m-dismiss', () => window.__m3.dismiss++);
+      const banner = document.querySelector('[data-demo-id="alert"] .m-alert[data-layout="banner"][data-tone="info"]');
+      banner.querySelector('[data-m-alert-close]').click();
+      return { hidden: banner.hidden, display: getComputedStyle(banner).display, dismissed: window.__m3.dismiss, after: window.__audit().failed.length };
+    })()`);
+    check('提示关闭：点 [data-m-alert-close] → 横幅隐藏、冒泡 m-dismiss，自检仍全绿', alertClose.hidden === true && alertClose.display === 'none' && alertClose.dismissed === 1 && alertClose.after === 0, JSON.stringify(alertClose));
+
+    const blocks = await evalJS(`(() => {
+      const empties = [...document.querySelectorAll('.m-empty')];
+      const iconOf = el => { const i = el.querySelector('.m-empty__icon'); return i ? i.dataset.mIcon + '|' + !!i.querySelector('svg') : ''; };
+      const skels = [...document.querySelectorAll('.m-skeleton')];
+      const err = document.querySelector('.m-error');
+      const title = err.querySelector('.m-error__title');
+      const errIcon = err.querySelector('.m-error__icon');
+      return {
+        emptyKinds: empties.map(e => e.dataset.kind).sort().join(','),
+        icons: iconOf(document.querySelector('.m-empty[data-kind="no-result"]')) + ',' + iconOf(document.querySelector('.m-empty[data-kind="forbidden"]')),
+        cta: empties.every(e => !!e.querySelector('.m-empty__actions .m-btn')),
+        skels: skels.length,
+        skelHidden: skels.every(s => s.getAttribute('aria-hidden') === 'true'),
+        skelBusy: skels.every(s => !!s.closest('[aria-busy="true"]')),
+        srText: [...document.querySelectorAll('[aria-busy="true"] > .m-sr-only')].map(s => s.textContent).join('|'),
+        errRole: err.getAttribute('role'),
+        errLabelled: !!title.id && err.getAttribute('aria-labelledby') === title.id,
+        errIcon: errIcon ? errIcon.dataset.mIcon + '|' + !!errIcon.querySelector('svg') : '',
+        retry: err.querySelector('[data-m-retry]') ? err.querySelector('[data-m-retry]').textContent.trim() : '',
+      };
+    })()`);
+    check('状态块：空态成对 kind（inbox / lock）+ CTA；骨架屏全部 aria-hidden 且在 aria-busy 容器内并带 .m-sr-only 文案；错误块 role=alert + labelledby', blocks.emptyKinds === 'forbidden,no-result' && blocks.icons === 'inbox|true,lock|true' && blocks.cta === true && blocks.skels >= 7 && blocks.skelHidden === true && blocks.skelBusy === true && blocks.srText.includes('正在加载') && blocks.errRole === 'alert' && blocks.errLabelled === true && blocks.errIcon === 'alert|true' && blocks.retry === '重试', JSON.stringify(blocks));
+
+    await evalJS(`(() => { document.addEventListener('m-retry', e => { window.__m3.retry = e.detail; }); document.querySelector('.m-error [data-m-retry]').click(); })()`);
+    await wait(160);
+    const retryRes = await evalJS(`({ detail: window.__m3.retry, toast: document.querySelector('.m-toast__title')?.textContent })`);
+    check('错误块重试：点 data-m-retry → 冒泡 m-retry（detail.kind=network）并触发演示 toast', !!retryRes.detail && retryRes.detail.kind === 'network' && retryRes.toast === '正在重试…', JSON.stringify(retryRes));
+
+    const fieldAria = await evalJS(`(async () => {
+      const f = document.querySelector('[data-demo-id="field"] .m-field[data-invalid]');
+      const inp = f.querySelector('.m-field__input');
+      const helper = f.querySelector('.m-field__helper');
+      const ids = (inp.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+      const out = { linked: !!helper.id && ids.includes(helper.id), helperText: helper.textContent, invalid: inp.getAttribute('aria-invalid') };
+      f.removeAttribute('data-invalid');
+      await new Promise(r => setTimeout(r, 40));
+      out.afterRemove = inp.getAttribute('aria-invalid');
+      f.setAttribute('data-invalid', '');
+      await new Promise(r => setTimeout(r, 40));
+      out.afterReadd = inp.getAttribute('aria-invalid');
+      return out;
+    })()`);
+    check('字段 aria：helper 自动进 aria-describedby；切 data-invalid 时 aria-invalid 自动同步（加 / 去 / 回）', fieldAria.linked === true && fieldAria.helperText.includes('端口必须') && fieldAria.invalid === 'true' && fieldAria.afterRemove === null && fieldAria.afterReadd === 'true', JSON.stringify(fieldAria));
+
+    await evalJS(`(() => { const b = document.querySelector('[data-demo-id="button"] .m-btn[aria-disabled="true"]'); b.focus(); b.click(); })()`);
+    await wait(160);
+    const disRes = await evalJS(`(() => {
+      const b = document.querySelector('[data-demo-id="button"] .m-btn[aria-disabled="true"]');
+      const ids = (b.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+      return { reason: ids.some(id => (document.getElementById(id)?.textContent || '').trim().length > 0), focused: document.activeElement === b, toast: document.querySelector('.m-toast__title')?.textContent };
+    })()`);
+    check('禁用 + 原因：aria-disabled 保持可聚焦、原因可解析，点击不执行只说明原因（toast）', disRes.reason === true && disRes.focused === true && disRes.toast === '还不能发布', JSON.stringify(disRes));
+
+    /* ---------- M3：保存四态 ---------- */
+    const saveStatic = await evalJS(`(() => {
+      const demo = document.querySelector('[data-demo-id="save"]');
+      return [...demo.querySelectorAll('.m-save')].filter(el => !el.closest('[data-save-demo]')).map(el => ({
+        s: el.dataset.state,
+        t: el.querySelector('.m-save__text')?.textContent || '',
+        retry: !!el.querySelector('[data-m-save-retry]'),
+        role: el.getAttribute('role'), live: el.getAttribute('aria-live'), atomic: el.getAttribute('aria-atomic'),
+      }));
+    })()`);
+    const saveByState = Object.fromEntries(saveStatic.map(x => [x.s, x]));
+    check('保存四态（静态对照）：dirty / saving / saved / error 四态齐全，文案与图标对应，仅 error 带重试按钮，全部 role=status + aria-live', saveStatic.length === 4 && saveByState.dirty?.t === '未保存' && saveByState.saving?.t === '保存中…' && saveByState.saved?.t === '已保存于 12:03' && saveByState.error?.t === '保存失败' && saveByState.error?.retry === true && saveByState.error?.role === 'status' && saveByState.error?.live === 'polite' && saveByState.error?.atomic === 'true' && saveStatic.filter(x => x.retry).length === 1, JSON.stringify(saveStatic));
+
+    await evalJS(`document.querySelector('[data-save-demo] [data-save-input]').scrollIntoView({ block: 'center' })`);
+    await wait(150);
+    const saveInit = await evalJS(`(() => { const s = document.querySelector('[data-save-demo] [data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent, rev: +s.dataset.saveRev }; })()`);
+    await evalJS(`(() => { const inp = document.querySelector('[data-save-demo] [data-save-input]'); inp.value = 'Monet Lab 2'; inp.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await wait(120);
+    const saveDirty = await evalJS(`(() => { const s = document.querySelector('[data-save-demo] [data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent, rev: +s.dataset.saveRev, dot: !!s.querySelector('.m-save__dot') }; })()`);
+    check('保存四态：初始 saved（12:03）→ 改输入变 dirty（圆点 + 未保存），rev 自增作废在途结果', saveInit.state === 'saved' && saveInit.text === '已保存于 12:03' && saveDirty.state === 'dirty' && saveDirty.text === '未保存' && saveDirty.dot === true && saveDirty.rev === saveInit.rev + 1, JSON.stringify({ saveInit, saveDirty }));
+
+    await evalJS(`document.querySelector('[data-save-demo] [data-save-action]').click()`);
+    await wait(120);
+    const saveSaving = await evalJS(`(() => { const d = document.querySelector('[data-save-demo]'); const s = d.querySelector('[data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent, spinner: !!s.querySelector('.m-save__spinner'), busy: d.querySelector('[data-save-action]').getAttribute('aria-busy') }; })()`);
+    await wait(1000);
+    const saveSaved = await evalJS(`(() => { const d = document.querySelector('[data-save-demo]'); const s = d.querySelector('[data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent, at: s.dataset.savedAt, busy: d.querySelector('[data-save-action]').getAttribute('aria-busy'), icon: s.querySelector('.m-save__icon')?.dataset.mIcon }; })()`);
+    check('保存四态：保存中（转圈 + aria-busy 防重）→ 已保存于 HH:mm（时间戳与文案一致），按钮恢复可点', saveSaving.state === 'saving' && saveSaving.text === '保存中…' && saveSaving.spinner === true && saveSaving.busy === 'true' && saveSaved.state === 'saved' && /^\d{2}:\d{2}$/.test(saveSaved.at || '') && saveSaved.text === '已保存于 ' + saveSaved.at && saveSaved.busy === null && saveSaved.icon === 'check', JSON.stringify({ saveSaving, saveSaved }));
+
+    await evalJS(`(() => { const d = document.querySelector('[data-save-demo]'); d.querySelector('[data-save-fail]').checked = true; d.querySelector('[data-save-action]').click(); })()`);
+    await wait(120);
+    const failSaving = await evalJS(`document.querySelector('[data-save-demo] [data-m-save]').dataset.state`);
+    await wait(1000);
+    const saveErr = await evalJS(`(() => { const d = document.querySelector('[data-save-demo]'); const s = d.querySelector('[data-m-save]'); const r = s.querySelector('[data-m-save-retry]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent, retry: r ? r.textContent.trim() : null, failChecked: d.querySelector('[data-save-fail]').checked, busy: d.querySelector('[data-save-action]').getAttribute('aria-busy'), icon: s.querySelector('.m-save__icon')?.dataset.mIcon }; })()`);
+    check('保存四态：失败 → error（保存失败 + 内置「重试」按钮），失败开关自动复位', failSaving === 'saving' && saveErr.state === 'error' && saveErr.text === '保存失败' && saveErr.retry === '重试' && saveErr.failChecked === false && saveErr.busy === null && saveErr.icon === 'alert', JSON.stringify({ failSaving, saveErr }));
+
+    await evalJS(`(() => { document.addEventListener('m-save-retry', () => window.__m3.saveRetry++); document.querySelector('[data-save-demo] [data-m-save-retry]').click(); })()`);
+    await wait(120);
+    const retrySaving = await evalJS(`({ state: document.querySelector('[data-save-demo] [data-m-save]').dataset.state, fired: window.__m3.saveRetry })`);
+    await wait(1000);
+    const retryDone = await evalJS(`(() => { const s = document.querySelector('[data-save-demo] [data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent }; })()`);
+    check('保存四态：点「重试」冒泡 m-save-retry（不自动跳态）→ 重新 saving → saved', retrySaving.fired === 1 && retrySaving.state === 'saving' && retryDone.state === 'saved' && /^已保存于 \d{2}:\d{2}$/.test(retryDone.text), JSON.stringify({ retrySaving, retryDone }));
+
+    const saveApi = await evalJS(`(() => {
+      const host = document.createElement('div');
+      host.style.position = 'absolute'; host.style.left = '-9999px';
+      host.innerHTML = '<span class="m-save" data-m-save data-state="dirty"></span><span class="m-save" data-m-save data-state="dirty" data-label-saved="保存于 {time}"></span>';
+      document.body.appendChild(host);
+      MonetKit.hydrateSaves(host);
+      const [a, b] = host.querySelectorAll('[data-m-save]');
+      const r1 = MonetKit.setSaveState(a, 'saving');
+      const r2 = MonetKit.setSaveState(a, 'dirty');
+      const staleSaved = MonetKit.setSaveState(a, 'saved', { rev: r1.rev });
+      const stateAfterStale = a.dataset.state;
+      const r3 = MonetKit.setSaveState(a, 'saving');
+      const staleErr = MonetKit.setSaveState(a, 'error', { rev: r2.rev });
+      const freshSaved = MonetKit.setSaveState(a, 'saved', { rev: r3.rev, at: '09:05' });
+      const bad = MonetKit.setSaveState(a, 'bogus');
+      const custom = MonetKit.setSaveState(b, 'saved', { rev: 0, at: '09:05' });
+      const out = { r1: r1.rev, r2: r2.rev, r3: r3.rev, staleSaved: staleSaved.applied, stateAfterStale, staleErr: staleErr.applied, freshSaved: freshSaved.applied, finalState: a.dataset.state, finalText: a.querySelector('.m-save__text').textContent, badApplied: bad.applied, customText: b.querySelector('.m-save__text').textContent };
+      host.remove();
+      return out;
+    })()`);
+    check('保存四态 API：saving / dirty 换 rev；旧 rev 的 saved / error 被丢弃；非法状态拒绝；新 rev 生效；data-label / at 可覆写', saveApi.r1 === 1 && saveApi.r2 === 2 && saveApi.r3 === 3 && saveApi.staleSaved === false && saveApi.stateAfterStale === 'dirty' && saveApi.staleErr === false && saveApi.freshSaved === true && saveApi.finalState === 'saved' && saveApi.finalText === '已保存于 09:05' && saveApi.badApplied === false && saveApi.customText === '保存于 09:05', JSON.stringify(saveApi));
+
+    /* ---------- M3：轻确认气泡 ---------- */
+    await evalJS(`document.querySelector('[data-demo-id="popover"]').scrollIntoView({ block: 'center' })`);
+    await wait(200);
+    await evalJS(`(() => { const root = document.querySelector('[data-demo-id="popover"] [data-m-popover]'); const t = root.querySelector('[data-part="trigger"]'); t.focus(); t.click(); })()`);
+    await wait(350);
+    const popOpen = await evalJS(`(() => {
+      const root = document.querySelector('[data-demo-id="popover"] [data-m-popover]');
+      const t = root.querySelector('[data-part="trigger"]'); const c = root.querySelector('[data-part="content"]'); const pos = root.querySelector('[data-part="positioner"]');
+      const a = document.activeElement; const cr = c.getBoundingClientRect(); const tr = t.getBoundingClientRect();
+      return { hidden: c.hidden, state: root.dataset.state, role: c.getAttribute('role'), modal: c.getAttribute('aria-modal'), expanded: t.getAttribute('aria-expanded'), focusInside: c.contains(a), activeText: a ? (a.textContent || '').trim() : '', below: cr.top >= tr.bottom - 2, inViewport: cr.left >= 0 && cr.right <= window.innerWidth + 1, arrow: !!root.querySelector('[data-part="arrow-tip"]'), z: getComputedStyle(pos).zIndex };
+    })()`);
+    check('轻确认气泡：点 trigger 打开（role=dialog、无 aria-modal、展开态）、焦点进入、定位在 trigger 下方且不出视口、箭头就位', popOpen.hidden === false && popOpen.state === 'open' && popOpen.role === 'dialog' && popOpen.modal === null && popOpen.expanded === 'true' && popOpen.focusInside === true && popOpen.below === true && popOpen.inViewport === true && popOpen.arrow === true && popOpen.z !== 'auto', JSON.stringify(popOpen));
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/s23-popover.png'));
+
+    await pressKey('Escape', 'Escape', 27);
+    await wait(280);
+    const popEsc = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="popover"] [data-m-popover]'); return { hidden: root.querySelector('[data-part="content"]').hidden, state: root.dataset.state, expanded: root.querySelector('[data-part="trigger"]').getAttribute('aria-expanded'), focusBack: document.activeElement === root.querySelector('[data-part="trigger"]') }; })()`);
+    check('轻确认气泡：Esc 关闭并归还焦点到 trigger', popEsc.hidden === true && popEsc.state === 'closed' && popEsc.expanded === 'false' && popEsc.focusBack === true, JSON.stringify(popEsc));
+
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-part="trigger"]').click()`);
+    await wait(280);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 12, y: 500, button: 'left', clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 12, y: 500, button: 'left', clickCount: 1 });
+    await wait(320);
+    const popOutside = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="popover"] [data-m-popover]'); return { hidden: root.querySelector('[data-part="content"]').hidden, state: root.dataset.state, expanded: root.querySelector('[data-part="trigger"]').getAttribute('aria-expanded') }; })()`);
+    check('轻确认气泡：点外部关闭', popOutside.hidden === true && popOutside.state === 'closed' && popOutside.expanded === 'false', JSON.stringify(popOutside));
+
+    await evalJS(`(() => { document.addEventListener('m-confirm', e => { if (e.target && e.target.closest && e.target.closest('[data-m-popover]')) window.__m3.confirm++; }); document.querySelector('[data-demo-id="popover"] [data-part="trigger"]').click(); })()`);
+    await wait(280);
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-m-popover-confirm]').click()`);
+    await wait(320);
+    const popConfirm = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="popover"] [data-m-popover]'); return { state: root.dataset.state, hidden: root.querySelector('[data-part="content"]').hidden, confirm: window.__m3.confirm, toast: document.querySelector('.m-toast__title')?.textContent }; })()`);
+    check('轻确认气泡：点确认 → 关闭、冒泡 m-confirm 并触发演示 toast', popConfirm.state === 'closed' && popConfirm.hidden === true && popConfirm.confirm === 1 && popConfirm.toast === '草稿已清空', JSON.stringify(popConfirm));
+
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-part="trigger"]').click()`);
+    await wait(280);
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-part="close-trigger"]').click()`);
+    await wait(320);
+    const popCancel = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="popover"] [data-m-popover]'); const close = root.querySelector('[data-part="close-trigger"]'); return { hidden: root.querySelector('[data-part="content"]').hidden, state: root.dataset.state, label: close.getAttribute('aria-label'), confirm: window.__m3.confirm }; })()`);
+    check('轻确认气泡：点「取消」关闭，可访问名称跟可见文案一致（取消），不触发 m-confirm', popCancel.hidden === true && popCancel.state === 'closed' && popCancel.label === '取消' && popCancel.confirm === 1, JSON.stringify(popCancel));
+
+    /* ---------- M3：错误 toast 重试 action ---------- */
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(500);
+    await evalJS(`document.querySelector('[data-demo-toast-retry]').scrollIntoView({ block: 'center' }); 'ok'`);
+    await wait(150);
+    await evalJS(`document.querySelector('[data-demo-toast-retry]').click()`);
+    await wait(260);
+    const retryToast = await evalJS(`(() => { const t = document.querySelector('.m-toast'); const a = t && t.querySelector('[data-part="action-trigger"]'); return { tone: t && t.dataset.tone, title: t && t.querySelector('.m-toast__title').textContent, action: a && a.textContent.trim(), actionHidden: a && a.hidden }; })()`);
+    check('错误 toast 重试：tone=error + action「重试」可见', retryToast.tone === 'error' && retryToast.title === '保存失败' && retryToast.action === '重试' && retryToast.actionHidden === false, JSON.stringify(retryToast));
+    await evalJS(`document.querySelector('.m-toast [data-part="action-trigger"]').click()`);
+    await wait(150);
+    const retrying = await evalJS(`[...document.querySelectorAll('.m-toast__title')].map(e => e.textContent)`);
+    await wait(700);
+    const retried = await evalJS(`[...document.querySelectorAll('.m-toast__title')].map(e => e.textContent)`);
+    check('错误 toast 重试：点 action → 先「正在重试…」再「重试成功」', retrying.includes('正在重试…') && retried.includes('重试成功'), JSON.stringify({ retrying, retried }));
+
+    /* ---------- M3：6 条新断言都能抓错 ---------- */
+    const m3Neg = await evalJS(`(() => {
+      const failedIds = () => window.__audit().failed.map(f => f.id);
+      const out = {};
+      const edit = (el, attr, val) => { const old = el.getAttribute(attr); if (val === null) el.removeAttribute(attr); else el.setAttribute(attr, val); return () => { if (old === null) el.removeAttribute(attr); else el.setAttribute(attr, old); }; };
+
+      const alertEl = document.querySelector('[data-demo-id="alert"] .m-alert[data-tone="error"]');
+      edit(alertEl, 'role', 'status');
+      out.alert = failedIds().includes('alert-a11y');
+      edit(alertEl, 'role', 'alert');
+
+      const sk = document.createElement('div'); sk.className = 'm-skeleton'; sk.setAttribute('aria-hidden', 'true'); document.body.appendChild(sk);
+      out.stateBlocks = failedIds().includes('state-blocks');
+      sk.remove();
+
+      const saveEl = document.querySelector('[data-save-demo] [data-m-save]');
+      const oldState = saveEl.dataset.state; saveEl.dataset.state = 'bogus';
+      out.saveStates = failedIds().includes('save-states');
+      saveEl.dataset.state = oldState;
+
+      const inp = document.querySelector('[data-demo-id="field"] .m-field[data-invalid] .m-field__input');
+      const desc = inp.getAttribute('aria-describedby'); inp.removeAttribute('aria-describedby');
+      out.fieldAria = failedIds().includes('field-aria');
+      inp.setAttribute('aria-describedby', desc);
+
+      const descP = document.querySelector('[data-demo-id="popover"] [data-part="description"]');
+      const oldDesc = descP.textContent; descP.textContent = '';
+      out.popover = failedIds().includes('popover-structure');
+      descP.textContent = oldDesc;
+
+      const dis = document.querySelector('[data-demo-id="button"] .m-btn[aria-disabled="true"]');
+      const disDesc = dis.getAttribute('aria-describedby'); dis.removeAttribute('aria-describedby');
+      out.disabled = failedIds().includes('disabled-reason');
+      dis.setAttribute('aria-describedby', disDesc);
+
+      out.after = window.__audit().failed.length;
+      return out;
+    })()`);
+    check('M3 新断言能抓错：注入 6 种坏样本分别触发 alert-a11y / state-blocks / save-states / field-aria / popover-structure / disabled-reason，恢复后全绿', m3Neg.alert && m3Neg.stateBlocks && m3Neg.saveStates && m3Neg.fieldAria && m3Neg.popover && m3Neg.disabled && m3Neg.after === 0, JSON.stringify(m3Neg));
 
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);
