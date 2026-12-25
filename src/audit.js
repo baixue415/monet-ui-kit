@@ -167,7 +167,7 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     items.push(check('toast-history', '通知历史可回看并销项', `入口 ${okBtn ? '有' : '无'} · 历史面板 ${okDlg ? '有' : '无'}`, okBtn && okDlg));
   }
 
-  /* 17. 皮肤求解：可见玻璃卡面全部有解、实测对比度 ≥ 4.5、无未达标 */
+  /* 17. 皮肤求解：可见玻璃面（卡面 + 浮层）全部有解、实测对比度 ≥ 4.5、无未达标 */
   {
     const solved = all('[data-m-solved]');
     const bad = solved.filter(el => {
@@ -178,9 +178,10 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     const ratios = solved.map(el => parseFloat(el.dataset.mSkinRatio || '0'));
     const min = ratios.length ? Math.min(...ratios) : null;
     const lifted = solved.filter(el => el.dataset.mSkinLifted === '1').length;
-    const need = ['--m-skin-bg', '--md-sys-color-on-surface', '--md-sys-color-on-surface-variant', '--md-sys-color-primary'];
+    const need = ['--m-skin-bg', '--m-skin-fg', '--md-sys-color-on-surface', '--md-sys-color-on-surface-variant', '--md-sys-color-primary'];
     const missing = solved.filter(el => need.some(p => !el.style.getPropertyValue(p).trim()));
-    items.push(check('skin-contrast', '玻璃卡面已由皮肤驱动求解且对比度 ≥ 4.5', `${solved.length} 个已求解 · 最低 ${min == null ? '-' : min.toFixed(2)}:1 · 已抬升 ${lifted} · 未达标 ${bad.length} · 缺令牌 ${missing.length}`, solved.length > 0 && bad.length === 0 && missing.length === 0));
+    const badC = solved.filter(el => !/^#[0-9a-f]{6}$/i.test(el.dataset.mSkinC || '')).length;
+    items.push(check('skin-contrast', '玻璃面（卡面 + 浮层）已由皮肤驱动求解且对比度 ≥ 4.5', `${solved.length} 个已求解 · 最低 ${min == null ? '-' : min.toFixed(2)}:1 · 已抬升 ${lifted} · 未达标 ${bad.length} · 缺令牌 ${missing.length} · 缺模型色 ${badC}`, solved.length > 0 && bad.length === 0 && missing.length === 0 && badC === 0));
   }
 
   /* 18. 令牌纪律：字号 / z-index 全走令牌、coarse 热区块存在 */
@@ -316,6 +317,32 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     const savePlay = lab ? !!lab.querySelector('[data-save-demo] [data-m-save]') : false;
     const badPanels = panels.filter(p => (p.textContent || '').trim().length <= 20 || !(p.querySelector('.lab__note')?.textContent || '').includes('适用')).length;
     items.push(check('state-lab', '状态实验室：≥6 个状态切页成对且各有「适用」说明 · 故障注入 4 开关有名称 · 保存 playground 就位', `${triggers.length} 个状态 · ${panels.length} 个面板（不合格 ${badPanels}）· 故障开关 ${faults.length} 个 · 保存 playground ${savePlay ? '有' : '无'}`, pairsOk && panelsOk && faultsOk && savePlay));
+  }
+
+  /* 26. 可见浮层已由皮肤驱动求解（对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知） */
+  {
+    const sels = [
+      '[data-m-dialog] [data-part="content"]',
+      '[data-m-menu] [data-part="content"]',
+      '[data-m-select] [data-part="content"]',
+      '[data-m-popover] [data-part="content"]',
+      '[data-m-tooltip] [data-part="content"]',
+      '.m-toast__inner',
+    ];
+    const KINDS = ['dialog', 'menu', 'select', 'popover', 'tooltip', 'toast'];
+    const overlays = all(sels.join(', ')).filter(el => {
+      if (el.hidden) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4;
+    });
+    const bad = overlays.filter(el => {
+      if (!KINDS.includes(el.dataset.mSkinKind)) return true;
+      if (el.dataset.mSolved === 'fail') return true;
+      if (!(parseFloat(el.dataset.mSkinRatio || '0') >= 4.5)) return true;
+      const need = ['--m-skin-bg', '--m-skin-fg', '--md-sys-color-on-surface', '--md-sys-color-primary'];
+      return need.some(p => !el.style.getPropertyValue(p).trim());
+    });
+    items.push(check('overlay-contrast', '可见浮层（对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知）已求解且对比度 ≥ 4.5', `${overlays.length} 个可见浮层 · 未求解或未达标 ${bad.length} 个`, bad.length === 0));
   }
 
   const passed = items.filter(i => i.pass).length;

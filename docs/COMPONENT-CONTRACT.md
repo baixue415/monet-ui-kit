@@ -1,7 +1,7 @@
 # 组件契约 · COMPONENT-CONTRACT
 
 > 对应《前端交互动作 · 数据类型 · 组件映射 v0.0.4》§3.4 状态适用性矩阵、§6.2 组件与数据访问契约、§4.2 反馈选择。
-> 适用版本：Monet UI Kit **v0.3.1**（18 张样例 · 25 条自检 · 90 项 smoke）。
+> 适用版本：Monet UI Kit **v0.4.0**（18 张样例 · 26 条自检 · 98 项 smoke · core 514,262 · 像素对账 `PIXEL-AUDIT.md`）。
 > 相关：用法看 `README.md`；进度与缺口看 `PROGRESS-v0.0.4.md`；M3 缺件批次看 `M3-GAPS.md`；一切以 `index.html`（图鉴 + 状态实验室）为准。
 
 原则（沿用 v0.0.4）：**状态不是单个巨型枚举，而是正交维度**（交互、内容加载、值生命周期、权限、同步可同时成立）；每族组件必须声明「适用 / 不适用 + 理由」，**N/A 不给理由不算完成**；标了「未做」的项就是还没有，不写成已支持。
@@ -98,7 +98,8 @@
 |---|---|---|---|---|---|
 | 按钮 | `.m-btn` | 非受控（原生 `button`） | `data-variant` ∈ filled/tonal/outlined/text/danger；`data-size` ∈ sm/md/lg；`data-block`；`aria-pressed`；`aria-busy="true"`；`aria-disabled="true"` + `aria-describedby` / `title`；原生 `disabled` | 无（用 click） | 原生 `disabled` = 短暂 / 原因自明；`aria-disabled` = 可聚焦 + 原因可达 |
 | 图标按钮 | `.m-icon-btn` | 非受控 | 必须 `aria-label`；`data-variant` ∈ tonal/outlined；`data-size`；同按钮禁用语义 | 无 | 同按钮 |
-| 卡面（玻璃） | `.m-card` | 非受控 + 皮肤驱动写入 | `data-skin-name`；`data-opaque`；`data-skin="off"`；由 skin 写 `data-m-solved` ∈ ok/lifted/bare/fail、`data-m-skin-ratio/alpha/tone/lifted/primary`、`--m-skin-bg/--m-skin-border/--m-hover-tint`、局部 `--md-sys-color-{on-surface,on-surface-variant,primary,outline,outline-variant}` | `m-skin-report`（document） | 不适用 |
+| 卡面（玻璃） | `.m-card` | 非受控 + 皮肤驱动写入 | `data-skin-name`；`data-opaque`；`data-skin="off"`；由 skin 写 `data-m-solved` ∈ ok/lifted/bare/fail、`data-m-skin-ratio/alpha/tone/lifted/primary/c/b`、`--m-skin-bg/--m-skin-border/--m-skin-fg/--m-hover-tint`、局部 `--md-sys-color-{on-surface,on-surface-variant,primary,outline,outline-variant}` | `m-skin-report`（document） | 不适用 |
+| 浮层求解（皮肤驱动） | 6 类浮层 `content` / `.m-toast__inner` | 非受控 + 皮肤驱动（打开即解） | `data-m-skin-kind` ∈ dialog/menu/select/popover/tooltip/toast；α：dialog 0.92、toast 0.93、menu/select/popover 1.0、tooltip 1.0 反相；写同一套 `--m-skin-bg/border/fg` + 局部 role + `data-m-solved/ratio/alpha/tone/lifted/primary/c/b`；CSS 侧消费 `var(--m-skin-*, 静态回退)` | `m-overlay-change`（kit 派发）· `m-skin-report` | 不适用 |
 | 徽标 | `.m-badge` | 非受控 | `data-tone` ∈ primary/tertiary/error/outline | 无 | 不承载点击 |
 | 输入框 | `.m-field` | 非受控（原生 `input`）+ Kit 水合 | `data-invalid` ↔ `aria-invalid` 自动同步；`.m-field__helper` 自动 `id` + 进 `aria-describedby`；原生 `disabled`（+ helper / describedby 说明原因）；`readonly`（虚线框只读） | 原生 input/change | 只读 = `readonly`（可聚焦可复制）；禁用 = `disabled` + 原因说明 |
 | 开关 | `.m-switch` | 非受控（`checkbox role="switch"`） | `checked`、`disabled` | 原生 change | 原生 `disabled` |
@@ -119,7 +120,7 @@
 
 **事件与 API 约定**
 
-- 所有自定义事件都 `bubbles: true`，可挂在 `document` 上委托；`m-confirm` / `m-retry` / `m-save-retry` / `m-dismiss` 由 Kit 派发，`m-select` / `m-change` / `m-skin-report` / `m-toast-mute` / `m-toast-history` 分别来自 Zag 回调或皮肤 / 通知模块。
+- 所有自定义事件都 `bubbles: true`，可挂在 `document` 上委托；`m-confirm` / `m-retry` / `m-save-retry` / `m-dismiss` / `m-overlay-change` 由 Kit 派发，`m-select` / `m-change` / `m-skin-report` / `m-toast-mute` / `m-toast-history` 分别来自 Zag 回调或皮肤 / 通知模块。
 - 状态机实例可用 `MonetKit.dialog(id)` / `menu(scope)` / `select(scope)` / `tabs(scope)` / `popover(scope)` 取到；需要驱动时用它们的 `open/close/setOpen/setValue`，不要直接改 `aria-*` 或 `hidden`。
 - 保存四态的竞态约定：`saving` 与 `dirty` 都会让 rev 自增；带旧 rev 的 `saved` / `error` 返回 `{ applied: false }` 且不改状态；不带 rev 的调用无条件应用（只用于静态切换 / 演示）。
 - 颜色只来自 `--md-sys-color-*` 与 `--m-*`；`kit.css` 颜色字面量 0、原始 px 字号 0、数字 z-index 0（构建扫描强制）。

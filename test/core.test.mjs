@@ -170,8 +170,66 @@ for (const seed of SEEDS) {
   check(Math.abs(cr.sw / cr.sh - 200 / 125) < 1e-9, 'coverRect 宽高比');
 }
 
+/* ---------- 6) 浮层：背板合成 + 六类浮层求解不变量 ---------- */
+let overlayCases = 0, overlayBackdropCases = 0;
+{
+  /* overlayBackdrop：空层 / alpha=0 跳过 / 单层 = mix(layer, B0, α) / 多层按层序叠加 */
+  const base = { r: 40, g: 60, b: 80 };
+  check(JSON.stringify(core.overlayBackdrop(base, [])) === JSON.stringify(base), 'overlayBackdrop 空层应返回 B0');
+  check(JSON.stringify(core.overlayBackdrop(base, [{ alpha: 0, rgb: { r: 255, g: 255, b: 255 } }])) === JSON.stringify(base), 'overlayBackdrop alpha=0 应跳过');
+  const one = core.overlayBackdrop(base, [{ rgb: { r: 200, g: 100, b: 0 }, alpha: 0.5 }]);
+  const oneExp = mix({ r: 200, g: 100, b: 0 }, base, 0.5);
+  check(Math.abs(one.r - oneExp.r) < 1e-9 && Math.abs(one.g - oneExp.g) < 1e-9 && Math.abs(one.b - oneExp.b) < 1e-9, 'overlayBackdrop 单层 = mix(layer, B0, α)');
+  const two = core.overlayBackdrop(base, [{ rgb: { r: 200, g: 100, b: 0 }, alpha: 1 }, { rgb: { r: 0, g: 0, b: 0 }, alpha: core.DIALOG_SCRIM_ALPHA }]);
+  const twoExp = mix({ r: 0, g: 0, b: 0 }, { r: 200, g: 100, b: 0 }, core.DIALOG_SCRIM_ALPHA);
+  check(Math.abs(two.r - twoExp.r) < 1e-9 && Math.abs(two.g - twoExp.g) < 1e-9 && Math.abs(two.b - twoExp.b) < 1e-9, 'overlayBackdrop 多层按层序叠加（卡面 → 遮罩）');
+  check(core.DIALOG_SCRIM_ALPHA === 0.44, 'DIALOG_SCRIM_ALPHA 应保持 0.44');
+  overlayBackdropCases += 5;
+
+  /* 六类浮层参数：对话框 0.92（叠 44% 遮罩）/ 通知 0.93 / 菜单·选择器·气泡 1.0 / 工具提示 1.0 且反相 */
+  const OVERLAY_CFG = [
+    ['dialog', 0.92, false], ['toast', 0.93, false], ['menu', 1, false],
+    ['select', 1, false], ['popover', 1, false], ['tooltip', 1, true],
+  ];
+  for (const seed of SEEDS) {
+    const pal = palette(seed);
+    for (const themeLight of [false, true]) {
+      const scrimLayer = { rgb: { r: 0, g: 0, b: 0 }, alpha: core.DIALOG_SCRIM_ALPHA };
+      for (const B0 of BGS) {
+        const cardC = mix(pal.neutral(themeLight ? 92 : 24), B0, 0.72);
+        for (const [kind, alpha, invert] of OVERLAY_CFG) {
+          const effLight = invert ? !themeLight : themeLight;
+          const setups = [
+            { under: 'page', layers: kind === 'dialog' ? [scrimLayer] : [] },
+            { under: 'card', layers: kind === 'dialog' ? [{ rgb: cardC, alpha: 1 }, scrimLayer] : [{ rgb: cardC, alpha: 1 }] },
+          ];
+          for (const st of setups) {
+            const B = core.overlayBackdrop(B0, st.layers);
+            const r = solveGlass(B, { baseAlpha: alpha, auto: true, toneOff: 0, light: effLight, neutral: pal.neutral, toneOf });
+            overlayCases++;
+            const tag = `overlay ${kind} seed=${seed} theme=${themeLight ? 'light' : 'dark'} under=${st.under} B0=${Math.round(B0.r)},${Math.round(B0.g)},${Math.round(B0.b)}`;
+            check(r.mode === 'glass' && r.ok === true, `${tag}: 浮层未达标 mode=${r.mode} ratio=${r.ratio}`);
+            check(r.ratio >= TARGET_CR, `${tag}: ratio<4.5`);
+            check(Math.abs(r.ratio - contrast(r.F, r.C)) < 1e-9, `${tag}: ratio 与 contrast(F,C) 不一致`);
+            const C2 = mix(r.G, B, r.alpha);
+            check(Math.max(Math.abs(C2.r - r.C.r), Math.abs(C2.g - r.C.g), Math.abs(C2.b - r.C.b)) < 1e-9, `${tag}: C≠mix(G,B,α)`);
+            /* 极性：亮底配暗字 / 暗底配亮字（工具提示反相后同样成立） */
+            const fLum = core.lum(r.F), cLum = core.lum(r.C);
+            check((effLight && fLum < cLum) || (!effLight && fLum > cLum), `${tag}: 极性不对 fLum=${fLum} cLum=${cLum}`);
+            /* 主色 / 次级文字按有效极性同样可读（主色回退正文色规则同卡面） */
+            const p = pickPrimary(pal.primary, r.C, { light: effLight });
+            check(p.ok ? p.ratio >= TARGET_CR : contrast(r.F, r.C) >= TARGET_CR, `${tag}: 主色不可读且回退失败`);
+            const s = pickReadable(pal.neutralVariant, r.C, effLight ? SECONDARY_TONES.light : SECONDARY_TONES.dark);
+            check(s.ok && s.ratio >= TARGET_CR, `${tag}: 次级文字不达标`);
+          }
+        }
+      }
+    }
+  }
+}
+
 /* ---------- 5) 汇总 ---------- */
-console.log(`core 测试：${passed} 通过 / ${failed} 失败（glass ${glassCases} 例，其中抬升 ${liftedCases}；bare ${bareCases}；失败分支 ${failCases}；主色复算 ${primaryChecks}（回退 ${primaryFallbacks}）；次级文字 ${secondaryChecks}）`);
+console.log(`core 测试：${passed} 通过 / ${failed} 失败（glass ${glassCases} 例，其中抬升 ${liftedCases}；bare ${bareCases}；失败分支 ${failCases}；主色复算 ${primaryChecks}（回退 ${primaryFallbacks}）；次级文字 ${secondaryChecks}；浮层 ${overlayCases} 例 + 背板合成 ${overlayBackdropCases}）`);
 if (failed) {
   console.error('失败样例：');
   for (const f of failures) console.error('  ✗ ' + f);

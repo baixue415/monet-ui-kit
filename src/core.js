@@ -10,6 +10,8 @@ export const SAMPLE_W = 200;
 export const SAMPLE_H = 125;
 /* 与 page.css 的 .m-scrim 保持一致：暗色 32% 背景色面纱，浅色 68% */
 export const SCRIM_ALPHA = { dark: 0.32, light: 0.68 };
+/* 对话框 backdrop 的遮罩浓度（kit.css：.m-dialog [data-part="backdrop"] 用 scrim 44%） */
+export const DIALOG_SCRIM_ALPHA = 0.44;
 export const HOVER_LAYER = 0.09;
 export const SECONDARY_TONES = { dark: [90, 85, 80, 95, 75, 70, 99, 100], light: [25, 20, 30, 15, 35, 10, 40] };
 export const PRIMARY_TONES = { dark: [80, 85, 90, 75, 95, 99, 100, 70], light: [40, 35, 45, 30, 50, 25, 20, 15] };
@@ -120,6 +122,17 @@ export function sampleFromData(data, sw, sh, viewW, viewH, rect, pad) {
   }
   if (!n) return { r: 22, g: 18, b: 15 };
   return { r: r / n, g: g / n, b: b / n };
+}
+
+/* 浮层背板合成：从壁纸采样 B0 起，自下而上叠已知表面层（如被浮层盖住的卡面合成色 C、对话框遮罩 scrim），
+   每层 { rgb, alpha }；alpha 缺失或 ≤0 的层跳过。返回叠加后的背景色（交给 solveGlass 当 B）。 */
+export function overlayBackdrop(B0, layers = []) {
+  let c = B0;
+  for (const l of layers) {
+    if (!l || !(l.alpha > 0)) continue;
+    c = mix(l.rgb, c, clamp(l.alpha, 0, 1));
+  }
+  return c;
 }
 
 /* object-fit: cover 的源矩形（把壁纸画进采样画布用） */

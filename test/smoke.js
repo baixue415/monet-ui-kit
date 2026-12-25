@@ -371,7 +371,7 @@ function check(name, cond, detail = '') {
     await evalJS(`document.getElementById('btnAudit').click()`);
     await wait(350);
     const auditPanel = await evalJS(`(() => { const d = document.getElementById('dlg-audit'); return { open: d.dataset.state === 'open', summary: d.querySelector('[data-audit-summary]').textContent.replace(/\\s+/g, ' ').trim(), items: d.querySelectorAll('.audit__item').length, failed: d.querySelectorAll('.audit__item[data-pass="false"]').length }; })()`);
-    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 25 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
+    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 26 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
     if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/07-audit.png'));
     await pressKey('Escape', 'Escape', 27);
     await wait(250);
@@ -820,6 +820,118 @@ function check(name, cond, detail = '') {
       return { hit: r.includes('state-lab'), after: window.__audit().failed.length };
     })()`);
     check('状态实验室断言能抓错：清空某切页的说明 → state-lab 报错，恢复后全绿', labNeg.hit === true && labNeg.after === 0, JSON.stringify(labNeg));
+
+    /* ---------- M3 第三批 C1：浮层求解（对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知） ---------- */
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(380);
+
+    await evalJS(`document.querySelector('[data-demo-id="popover"]').scrollIntoView({ block: 'center' })`);
+    await wait(220);
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-part="trigger"]').click()`);
+    await wait(340);
+    const ovPop = await evalJS(`(() => {
+      const el = document.querySelector('[data-demo-id="popover"] [data-m-popover] [data-part="content"]');
+      const cs = getComputedStyle(el);
+      const it = window.__skin.report().items.find(i => i.kind === 'popover');
+      return { solved: el.dataset.mSolved, kind: el.dataset.mSkinKind, ratio: parseFloat(el.dataset.mSkinRatio), bgVar: el.style.getPropertyValue('--m-skin-bg'), fgVar: el.style.getPropertyValue('--m-skin-fg'), bg: cs.backgroundColor, color: cs.color, c: el.dataset.mSkinC, b: el.dataset.mSkinB, item: it ? { kind: it.kind, ratio: +it.ratio.toFixed(2), under: it.under, name: it.name } : null };
+    })()`);
+    check('浮层求解 · 气泡：打开后已求解（kind=popover、ratio ≥ 4.5、--m-skin-bg / --m-skin-fg 写回并生效），报告含浮层行', ['ok', 'lifted'].includes(ovPop.solved) && ovPop.kind === 'popover' && ovPop.ratio >= 4.5 && /^rgba?\(/.test(ovPop.bgVar) && /^#[0-9a-f]{6}$/i.test(ovPop.fgVar) && ovPop.bg !== 'rgba(0, 0, 0, 0)' && /^#[0-9a-f]{6}$/i.test(ovPop.c) && /^#[0-9a-f]{6}$/i.test(ovPop.b) && !!ovPop.item && ovPop.item.kind === 'popover' && ovPop.item.ratio >= 4.5 && (ovPop.item.under === 'card' || ovPop.item.under === 'page'), JSON.stringify(ovPop));
+    await evalJS(`document.querySelector('[data-demo-id="popover"] [data-part="close-trigger"]').click()`);
+    await wait(240);
+
+    await evalJS(`(() => { const t = document.querySelector('.m-select[data-demo="freq"] [data-part="trigger"]'); t.scrollIntoView({ block: 'center' }); t.click(); })()`);
+    await wait(320);
+    const ovSel = await evalJS(`(() => {
+      const el = document.querySelector('.m-select[data-demo="freq"] [data-part="content"]');
+      const cs = getComputedStyle(el);
+      const it = window.__skin.report().items.find(i => i.kind === 'select');
+      return { hidden: el.hidden, kind: el.dataset.mSkinKind, solved: el.dataset.mSolved, ratio: parseFloat(el.dataset.mSkinRatio), bgVar: el.style.getPropertyValue('--m-skin-bg'), borderVar: el.style.getPropertyValue('--m-skin-border'), bg: cs.backgroundColor, under: it && it.under, itemRatio: it && +it.ratio.toFixed(2) };
+    })()`);
+    check('浮层求解 · 选择器：打开后已求解（kind=select、ratio ≥ 4.5、背景与边框走 --m-skin-bg / --m-skin-border）', ovSel.hidden === false && ovSel.kind === 'select' && ['ok', 'lifted'].includes(ovSel.solved) && ovSel.ratio >= 4.5 && /^rgba?\(/.test(ovSel.bgVar) && /^rgba?\(/.test(ovSel.borderVar) && ovSel.bg !== 'rgba(0, 0, 0, 0)' && ovSel.itemRatio >= 4.5, JSON.stringify(ovSel));
+    await evalJS(`document.querySelector('.m-select[data-demo="freq"] [data-part="trigger"]').click()`);
+    await wait(240);
+
+    await evalJS(`(() => { const t = document.querySelector('[data-m-menu] [data-part="trigger"]'); t.scrollIntoView({ block: 'center' }); t.click(); })()`);
+    await wait(320);
+    const ovMenu = await evalJS(`(() => {
+      const el = document.querySelector('[data-m-menu] [data-part="content"]');
+      const cs = getComputedStyle(el);
+      const it = window.__skin.report().items.find(i => i.kind === 'menu');
+      return { hidden: el.hidden, kind: el.dataset.mSkinKind, solved: el.dataset.mSolved, ratio: parseFloat(el.dataset.mSkinRatio), bgVar: el.style.getPropertyValue('--m-skin-bg'), bg: cs.backgroundColor, under: it && it.under, itemRatio: it && +it.ratio.toFixed(2), name: it && it.name };
+    })()`);
+    check('浮层求解 · 菜单：打开后已求解（kind=menu、ratio ≥ 4.5、背景走 --m-skin-bg）', ovMenu.hidden === false && ovMenu.kind === 'menu' && ['ok', 'lifted'].includes(ovMenu.solved) && ovMenu.ratio >= 4.5 && /^rgba?\(/.test(ovMenu.bgVar) && ovMenu.bg !== 'rgba(0, 0, 0, 0)' && ovMenu.itemRatio >= 4.5, JSON.stringify(ovMenu));
+    await evalJS(`document.querySelector('[data-m-menu] [data-part="trigger"]').click()`);
+    await wait(240);
+
+    await evalJS(`(() => { const t = document.querySelector('[data-m-tooltip] [data-part="trigger"]'); t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(); window.__tipPt = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await wait(240);
+    const tipPt = await evalJS(`window.__tipPt`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tipPt.x, y: tipPt.y, button: 'none' });
+    await wait(560);
+    const ovTip = await evalJS(`(() => {
+      const el = document.querySelector('[data-m-tooltip] [data-part="content"]');
+      const cs = getComputedStyle(el);
+      const it = window.__skin.report().items.find(i => i.kind === 'tooltip');
+      return { hidden: el.hidden, kind: el.dataset.mSkinKind, solved: el.dataset.mSolved, ratio: parseFloat(el.dataset.mSkinRatio), bgVar: el.style.getPropertyValue('--m-skin-bg'), fgVar: el.style.getPropertyValue('--m-skin-fg'), fg: cs.color, bg: cs.backgroundColor, inverted: it && it.inverted, itemRatio: it && +it.ratio.toFixed(2), under: it && it.under };
+    })()`);
+    check('浮层求解 · 工具提示：悬停打开后已求解（kind=tooltip、反相、ratio ≥ 4.5、文字走 --m-skin-fg）', ovTip.hidden === false && ovTip.kind === 'tooltip' && ['ok', 'lifted'].includes(ovTip.solved) && ovTip.ratio >= 4.5 && /^rgba?\(/.test(ovTip.bgVar) && /^#[0-9a-f]{6}$/i.test(ovTip.fgVar) && /^rgb/.test(ovTip.fg) && ovTip.bg !== 'rgba(0, 0, 0, 0)' && ovTip.inverted === true && ovTip.itemRatio >= 4.5, JSON.stringify(ovTip));
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 400, button: 'none' });
+    await wait(280);
+
+    await evalJS(`document.querySelector('[data-demo-id="toast"] [data-demo-toast]').scrollIntoView({ block: 'center' })`);
+    await wait(220);
+    await evalJS(`document.querySelector('[data-demo-id="toast"] [data-demo-toast]').click()`);
+    await wait(420);
+    const ovToast = await evalJS(`(() => {
+      const el = document.querySelector('.m-toast__inner');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const it = window.__skin.report().items.find(i => i.kind === 'toast');
+      return { kind: el.dataset.mSkinKind, solved: el.dataset.mSolved, ratio: parseFloat(el.dataset.mSkinRatio), bgVar: el.style.getPropertyValue('--m-skin-bg'), bg: cs.backgroundColor, itemRatio: it && +it.ratio.toFixed(2), under: it && it.under, name: it && it.name };
+    })()`);
+    check('浮层求解 · 通知：卡片出现后已求解（kind=toast、ratio ≥ 4.5、背景走 --m-skin-bg）', !!ovToast && ovToast.kind === 'toast' && ['ok', 'lifted'].includes(ovToast.solved) && ovToast.ratio >= 4.5 && /^rgba?\(/.test(ovToast.bgVar) && ovToast.bg !== 'rgba(0, 0, 0, 0)' && ovToast.itemRatio >= 4.5, JSON.stringify(ovToast));
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(380);
+
+    await evalJS(`(() => { const t = document.querySelector('[data-m-dialog-open="dlg-demo"]'); t.scrollIntoView({ block: 'center' }); t.click(); })()`);
+    await wait(380);
+    const ovDlg = await evalJS(`(() => {
+      const el = document.querySelector('#dlg-demo [data-part="content"]');
+      const cs = getComputedStyle(el);
+      const it = window.__skin.report().items.find(i => i.kind === 'dialog');
+      return { kind: el.dataset.mSkinKind, solved: el.dataset.mSolved, ratio: parseFloat(el.dataset.mSkinRatio), bgVar: el.style.getPropertyValue('--m-skin-bg'), alpha: el.dataset.mSkinAlpha, bg: cs.backgroundColor, color: cs.color, fgVar: el.style.getPropertyValue('--m-skin-fg'), item: it ? { ratio: +it.ratio.toFixed(2), under: it.under, scrim: it.scrim, name: it.name, alphaReq: it.alphaReq } : null };
+    })()`);
+    check('浮层求解 · 对话框：打开后已求解（kind=dialog、α 0.92、背板叠 44% 遮罩、ratio ≥ 4.5、文字走局部令牌）', ovDlg.kind === 'dialog' && ['ok', 'lifted'].includes(ovDlg.solved) && ovDlg.ratio >= 4.5 && /^rgba?\(/.test(ovDlg.bgVar) && String(ovDlg.alpha).startsWith('0.92') && ovDlg.bg !== 'rgba(0, 0, 0, 0)' && /^#[0-9a-f]{6}$/i.test(ovDlg.fgVar) && !!ovDlg.item && ovDlg.item.scrim === 0.44 && ovDlg.item.alphaReq === 0.92 && (ovDlg.item.under === 'card' || ovDlg.item.under === 'page'), JSON.stringify(ovDlg));
+
+    const ovAudit = await evalJS(`(() => {
+      const a = window.__audit();
+      const it = a.items.find(i => i.id === 'overlay-contrast');
+      const c = document.querySelector('#dlg-demo [data-part="content"]');
+      const old = c.dataset.mSkinRatio;
+      c.dataset.mSkinRatio = '4.10';
+      const b = window.__audit();
+      const hit = b.failed.some(f => f.id === 'overlay-contrast');
+      c.dataset.mSkinRatio = old;
+      return { pass: it.pass, detail: it.detail, total: a.total, failed: a.failed.length, hit, after: window.__audit().failed.length };
+    })()`);
+    check('浮层断言 overlay-contrast：对话框打开时可见浮层 ≥1 且全过；把 ratio 改成 4.10 必须报错，恢复后全绿', ovAudit.pass === true && /[1-9]\d* 个可见浮层/.test(ovAudit.detail) && ovAudit.total === 26 && ovAudit.failed === 0 && ovAudit.hit === true && ovAudit.after === 0, JSON.stringify(ovAudit));
+
+    const ovTheme = await evalJS(`(async () => {
+      const c = document.querySelector('#dlg-demo [data-part="content"]');
+      const grab = () => ({ bg: c.style.getPropertyValue('--m-skin-bg'), fg: c.style.getPropertyValue('--m-skin-fg'), ratio: parseFloat(c.dataset.mSkinRatio), kind: c.dataset.mSkinKind, solved: c.dataset.mSolved });
+      const before = grab();
+      window.__theme.set({ dark: false });
+      await new Promise(r => setTimeout(r, 380));
+      const light = Object.assign(grab(), { reportLight: window.__skin.report().light, itemKind: window.__skin.report().items.some(i => i.kind === 'dialog') });
+      window.__theme.set({ dark: true });
+      await new Promise(r => setTimeout(r, 380));
+      const back = grab();
+      return { before, light, back };
+    })()`);
+    check('浮层求解 · 主题切换：对话框开着时切浅色会重解（--m-skin-bg / --m-skin-fg 变化、ratio 仍 ≥ 4.5），切回深色还原', ovTheme.before.bg !== ovTheme.light.bg && ovTheme.before.fg !== ovTheme.light.fg && ovTheme.light.ratio >= 4.5 && ovTheme.light.kind === 'dialog' && ovTheme.light.reportLight === true && ovTheme.light.itemKind === true && ovTheme.back.bg === ovTheme.before.bg && ovTheme.back.fg === ovTheme.before.fg && ovTheme.back.ratio >= 4.5, JSON.stringify(ovTheme));
+
+    await pressKey('Escape', 'Escape', 27);
+    await wait(320);
 
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);

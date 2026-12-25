@@ -3,8 +3,15 @@
 > 版本按里程碑推进，不按文件数量。每个版本的验收都以 `npm run check` 为准（构建扫描 + core 不变量 + 无头 smoke + 页面内「契约自检」）。
 > 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`，组件契约见 `docs/COMPONENT-CONTRACT.md`。
 
-## v0.3.1 · 2026-12-26（M3 第二批：状态实验室 + 契约表）
-- **状态实验室（图鉴 07）**：`.m-tabs` 切 8 个状态——内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界；每页写明「适用 / 不适用 + 理由」。点「首次加载」或「错」里的「重试」→ 切到「载」→ 约 0.9 秒后回「内容」；「异步校验」进入即开始检查（转圈、live 播报、结果只认最后一次）；「只读」用原生 `readonly` + `.m-alert[info]`；「部分成功」给失败清单 + 只重试失败项；「崩溃边界」演示 ErrorBoundary 组件层（`.m-error` 占位 + 重试重建小部件，`MonetKit.start(slot)` 重新水合）。新增 `.m-field` 只读态样式（`readonly` 虚线框 + 浅底，可聚焦可复制）。
+## v0.4.0 · 2026-12-26（M3 第三批：浮层求解 + 真实像素对账 —— M3 收口）
+- **浮层求解（C1）**：6 类浮层纳入皮肤驱动——对话框（α 0.92，背板叠自身 44% 遮罩）/ 通知（α 0.93）/ 菜单 · 选择器 · 气泡（α 1.0）/ 工具提示（α 1.0 反相 = inverse surface）。背板 = 壁纸采样 → 被覆盖时取最上层已求解卡面的合成色 C →（对话框叠遮罩），新增 `core.overlayBackdrop` 层合成（+`DIALOG_SCRIM_ALPHA`）；写回同一套 `--m-skin-bg / --m-skin-border / --m-skin-fg` + 局部 role + `data-m-solved / ratio / alpha / tone / lifted / primary / kind / c / b`；kit 在浮层开合与通知增减时派发 `m-overlay-change`，skin rAF 重解（不做全页 MutationObserver，避免报告弹窗重绘自激）；报告 items 带 `kind / under / scrim / inverted`，报告弹窗自身也入列；6 类浮层 CSS 改为消费 `var(--m-skin-*, 静态回退)`，气泡箭头 `--arrow-background` 跟随。
+- **自检 25 → 26 条**：+`overlay-contrast`（可见浮层必须已求解、kind 合法、ratio ≥ 4.5、令牌齐；smoke 注入 ratio 4.10 反例证实会红）；`skin-contrast` 范围扩为「卡面 + 浮层」并校验 `data-m-skin-c`。
+- **真实像素对账（C2）**：新增 `npm run pixel-audit`（`test/pixel-audit.js`，零依赖 CDP）：4 场景（深 / 浅 × 默认壁纸 / 程序化亮色壁纸）×（2 卡面 + 6 浮层）= **32 样本**；隐藏子节点与文字 → 整屏截图 → 页面内 canvas 解码 → 3×3 网格取背景、计算样式取前景 → 实测最坏点对比度 vs `data-m-skin-ratio`；阈值 ΔRGB ≤ 12 且 |Δratio| ≤ 0.30 → **26 一致 / 6 超差**（卡面 ×2：3×3 最坏点吃进壁纸渐变方差，ΔRGB 均值仅 0.8；通知 ×4：backdrop-filter blur(20px) saturate(1.2) 未建模）；**模型最低 9.48:1 · 实测最低 7.86:1（最坏点）**；报告 `docs/PIXEL-AUDIT.md` + 原始数据 `docs/pixel-audit.json`；超差只记录并归因，不自动调模型。
+- **core**：不变量 472,593 → **514,262**（+ 浮层 5,952 例：4 种子 × 深浅 × 62 B × 6 类浮层 × page/card 背板，全部 ok 且 CR ≥ 4.5、极性与主色 / 次级可读性成立）。
+- **smoke 90 → 98 项**：6 类浮层打开即解（kind / ratio / 令牌 / 报告行 / under）、开浮层跑自检（26/26）、ratio 反例、主题切换重解还原。
+- 验收：smoke **98/98**；core **514,262**；自检 **26/26**（`file://` 直开）；颜色扫描 0/0；令牌扫描 0/0/coarse 1；`kit.bundle.js` 约 435 KB、`monet-kit.js` 约 306 KB。
+
+## v0.3.1 · 2026-12-26（M3 第二批：状态实验室 + 契约表）- **状态实验室（图鉴 07）**：`.m-tabs` 切 8 个状态——内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界；每页写明「适用 / 不适用 + 理由」。点「首次加载」或「错」里的「重试」→ 切到「载」→ 约 0.9 秒后回「内容」；「异步校验」进入即开始检查（转圈、live 播报、结果只认最后一次）；「只读」用原生 `readonly` + `.m-alert[info]`；「部分成功」给失败清单 + 只重试失败项；「崩溃边界」演示 ErrorBoundary 组件层（`.m-error` 占位 + 重试重建小部件，`MonetKit.start(slot)` 重新水合）。新增 `.m-field` 只读态样式（`readonly` 虚线框 + 浅底，可聚焦可复制）。
 - **保存四态 playground + 故障注入 4 开关**：「下一次保存失败」（触发后自动复位）/「字段异步校验失败」/「慢网 1.2s」（保存、加载、校验延时都到 1.2s）/「静音期间连发 5 条」（开 = 静音并连发 5 条；关 = 解除静音并汇总）；只影响本页演示，刷新复位；顶栏静音按钮与开关双向同步。
 - **`docs/COMPONENT-CONTRACT.md`**：六族状态适用性矩阵（适用 / 不适用 + 理由 + Kit 落点 / 未做归属）、标准件 API 表（模式 / 关键属性 / 事件 detail / 禁用只读语义）、反馈选择表（风险 × 范围 × 阻断性 → Toast / Popover / Alert / Banner / Error / Empty / Dialog）、确认升级路径与只读 / 禁用语义。
 - **契约自检 24 → 25 条**：+`state-lab`（≥6 个状态切页成对且各有「适用」说明 · 4 个故障开关有名称 · 保存 playground 就位）；smoke 注入反例证实会红。

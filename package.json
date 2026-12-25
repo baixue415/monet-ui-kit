@@ -1,6 +1,6 @@
 {
   "name": "monet-ui-kit",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Monet UI Kit：原生 HTML 标准件 + 莫奈主题皮肤驱动 + Zag 无头行为（Electron 套壳模板基座）",
   "main": "index.js",
   "scripts": {
@@ -8,7 +8,8 @@
     "build": "node build.mjs",
     "check": "node build.mjs && node test/core.test.mjs && node test/smoke.js",
     "shots": "node test/shots.js",
-    "test:core": "node test/core.test.mjs"
+    "test:core": "node test/core.test.mjs",
+    "pixel-audit": "node test/pixel-audit.js"
   },
   "keywords": [],
   "author": "",

@@ -1,8 +1,8 @@
-# M3 缺件清单（已确认 · 第一批 v0.3.0、第二批 v0.3.1 已完成 · 第三批 C1–C2 待做）
+# M3 缺件清单（已确认 · 三批全部完成：v0.3.0 / v0.3.1 / v0.4.0）
 
 > 范围：只列本仓库（组件层）缺的标准件与能力。壳层（路由 / 持久化 / 撤销栈 / 命令面板 / App Shell）归 M4，不在本表。
 > 依据：`docs/PROGRESS-v0.0.4.md` §4 的 M3 行与逐项表（R4 / R5 / R6 / S1-3 / S1-5 / S2-5 / S3-7 / S3-8 / 逐控件求解）；基线文档 §3.4、§4、§6.1。
-> 状态：**已确认（2026-12-25）；第一批 A1–A9（v0.3.0）与第二批 B1–B5（v0.3.1）已落地（18 样例 / 25 自检 / 90 smoke）**。第三批（C1–C2）按 §4 继续。
+> 状态：**三批全部完成**：第一批 A1–A9（v0.3.0）· 第二批 B1–B5（v0.3.1）· 第三批 C1–C2（v0.4.0：18 样例 / 26 自检 / 98 smoke / core 514,262 / 像素对账 `docs/PIXEL-AUDIT.md`）。
 > 确认的默认决定：D1 Alert 合并为一个 `.m-alert[data-layout]` · D2 已保存常驻时间线 · D3 加 `@zag-js/popover@1.49.4` · D4 禁用原因用 `aria-disabled="true"` + `aria-describedby`。
 
 ## 0. 现状（v0.2.2，不重复列）
@@ -31,8 +31,8 @@
 | B3 | `COMPONENT-CONTRACT.md` | 缺状态适用性矩阵（适用 / 不适用 + 理由）、API 表、反馈选择表 | 二 ✅ |
 | B4 | tabs 方向键断言 | tabs 走 Zag 键盘，但 smoke 没有方向键 / Home / End 断言 | 二 ✅ |
 | B5 | ErrorBoundary | 组件层用 A4 `.m-error` 占位 + 重试；运行时全局捕获归壳层 M4 | 二 ✅ / M4 |
-| C1 | 浮层求解 | dialog / menu / select / tooltip / toast / popover 仍走静态令牌，未进皮肤驱动 | 三 |
-| C2 | 真实像素对账 | ratio 是均值模型值；缺截图取色的实测对账 | 三 |
+| C1 | 浮层求解 | dialog / menu / select / tooltip / toast / popover 仍走静态令牌，未进皮肤驱动 | 三 ✅ |
+| C2 | 真实像素对账 | ratio 是均值模型值；缺截图取色的实测对账 | 三 ✅ |
 
 ## 2. 第一批缺件（A1–A9）规格
 
@@ -135,7 +135,7 @@
 | B4 | tabs 方向键断言：ArrowLeft / ArrowRight / Home / End + roving tabindex | smoke +1 |
 | B5 | ErrorBoundary：组件层 = `.m-error` 占位 + 重试回调（在 B1 里演示「局部崩溃 → 重试恢复」）；`window.onerror` / `unhandledrejection` 全局边界归 M4 | B1 内含演示 |
 
-## 4. 第三批（C1–C2，仍属 M3）
+## 4. 第三批（C1–C2，仍属 M3）· ✅ v0.4.0 已完成
 
 | 编号 | 内容 | 验收 |
 |---|---|---|
@@ -175,4 +175,5 @@
 - smoke 53 → 约 80：Popover Esc / 外部点击 / 焦点归还；四态流转、旧 rev 丢弃、重试事件；alert role 与图标；Empty / Error / Skeleton 结构；字段 aria 同步；error toast 重试；禁用原因。
 - `npm run check` 全绿；kit.css 维持 0 颜色字面量 / 0 原始 px 字号 / 0 数字 z-index；图标 17 → 21（inbox / lock / circle-check / circle-x）；依赖 +`@zag-js/popover@1.49.4`。
 - 第二批补记（v0.3.1）：图鉴新增「07 状态实验室」（8 切页，含崩溃边界）与保存 playground + 4 故障开关；导航 AI 约定顺延 08；自检 24 → 25（+ `state-lab`）；smoke 73 → 90；截图 `s28-lab-content.png` / `s29-lab-partial.png` / `s30-lab-faults.png`；契约文档见 `docs/COMPONENT-CONTRACT.md`。
+- 第三批补记（v0.4.0）：自检 25 → 26（+ `overlay-contrast`）；smoke 90 → 98；core +5,952 浮层例（`overlayBackdrop`）；像素对账 `docs/PIXEL-AUDIT.md`（4 场景 32 样本 · 26 一致 · 6 超差只记录 · 实测最低 7.86:1）。
 - README、AGENTS、CHANGELOG、PROGRESS 四份同步；`file://` 直开自检 24/24。

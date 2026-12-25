@@ -2,7 +2,7 @@
 
 > 基线文档：`C:/Users/x2891/WorkBuddy/2026-12-19-12-56-53/前端交互动作-数据类型-组件映射-v0.0.4.md`（515 行；下称 v0.0.4）
 > 相关：`monet-glass-shell/docs/REQ-ALIGNMENT-v0.0.4.md`（壳项目对同一文档的 R1–R16 取舍）
-> 当前版本：Monet UI Kit **v0.3.1**（2026-12-26；M3 第一、二批已完成，第三批浮层求解 + 像素对账待做）
+> 当前版本：Monet UI Kit **v0.4.0**（2026-12-26；M3 三批全部完成——卡面 + 浮层求解 + 像素对账；下一步 M4 并入壳层）
 > 原则（沿用 v0.0.4 自己写的）：**完整性 ≠ 每项都实现；每项必须「已实现 + 证据」或「N/A + 理由」**。不做假状态、不凑清单。
 
 图例：✅ 已做到（带证据） · ◐ 部分 · ○ 未开始 · — N/A（写理由）
@@ -18,11 +18,11 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | 标准件（18 张样例 + 卡面样式） | ✅ 按钮 / 图标按钮 / 卡面 `.m-card` / 徽标 / 输入框 / 开关 / 滑杆 / 选择器 / 标签页 / 下拉菜单 / 工具提示 / 确认对话框 / 通知 `MonetKit.toast` / 行内提示与横幅 `.m-alert` / 空态 `.m-empty` / 骨架屏 `.m-skeleton` / 错误块 `.m-error` / 保存四态 `.m-save` / 轻确认气泡 `[data-m-popover]` |
 | 主题运行时 | ✅ 种子 + 风格 + 明暗 + 对比度 → 49 个 `--md-sys-color-*`；alpha / blur / radius 材质变量；壁纸取色；风格/明暗可切 |
 | 行为与无障碍内核 | ✅ 7 类交给 Zag（dialog / menu / select / tabs / tooltip / toast / popover）；原生控件零 JS 或极少增强；统一 focus-visible；reduced-motion；alert / 状态块 / 字段 aria / 保存四态由 Kit 水合（role、图标、aria-describedby / aria-invalid、role=status live region） |
-| 标准强制手段 | ✅ 图鉴 18 张样例 + `snippets.js` 唯一真源 + 25 条契约自检（含 9 种注入反例）+ `AGENTS.md` + 90 项无头回归 + 472,593 条 core 不变量 |
+| 标准强制手段 | ✅ 图鉴 18 张样例 + `snippets.js` 唯一真源 + 26 条契约自检（含 10 种注入反例）+ `AGENTS.md` + 98 项无头回归 + 514,262 条 core 不变量 |
 | 反馈生命周期（v0.1.2 定稿） | ✅ 通知默认 2.6–5.2 秒自动消失、上限 12 秒、同文案合并、最多 3 行逐行堆叠；第 4 张起顶掉最早一张（AntD 式，不排队）；悬停/聚焦暂停、action 撤销、静音 60 秒并汇总；被顶掉 / 静音期间 / 错误级进「通知历史」待销项（可单条 / 全部销项、清空已销项） |
 | 反馈与状态件（M3 第一批，v0.3.0） | ✅ `.m-alert`（inline / banner，4 tone，自动 role + 图标，可关 `m-dismiss`）· `.m-empty`（4 kind，三件套）· `.m-skeleton`（4 shape，自动 aria-hidden，外层 aria-busy + `.m-sr-only`）· `.m-error`（原因 + 出路，`data-m-retry` → `m-retry`）· `.m-save` 四态（`setSaveState` + rev 竞态 + `m-save-retry`）· 轻确认气泡 `[data-m-popover]`（Zag popover 1.49.4）· 错误 toast 重试标准写法 · 字段 aria 自动关联 · `aria-disabled` 禁用原因规范 |
 | 状态实验室与契约表（M3 第二批，v0.3.1） | ✅ 图鉴 07 状态实验室：8 个状态切页（内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界）+ 每页适用说明 + 保存四态 playground + 4 个故障注入开关；`docs/COMPONENT-CONTRACT.md`（六族矩阵 + API 表 + 反馈选择表）；自检 `state-lab` |
-| 逐控件对比度求解（M2） | ◐ **首版已接入**：可见 `.m-card` 玻璃面由皮肤驱动采样→合成→求解→写回（`--m-skin-bg` + 局部 role 覆盖）；浮层（dialog / menu / select / toast / tooltip / popover）仍走静态令牌，未求解 → M3 第三批 |
+| 逐控件对比度求解（M2 / C1） | ✅ **v0.4.0 全量接入**：可见 `.m-card` 与 6 类浮层（对话框 α .92、通知 α .93、菜单 / 选择器 / 气泡 α 1、工具提示 α 1 反相）均由皮肤驱动采样→合成→求解→写回（`--m-skin-bg / border / fg` + 局部 role 覆盖 + `data-m-skin-kind/c/b`）；浮层背板 = 壁纸采样 →（覆盖卡面 C）→（对话框叠 44% scrim），`core.overlayBackdrop` 合成 |
 | 皮肤驱动（v0.2.0） | ✅ `core.js` 零 DOM 求解（472,593 断言）+ `skin.js` 采样/写回 + 自动抬升开关 + 求解报告弹窗；hover 染色改「远离文字」方向（对比度只升不降）；卡面消费 `--m-skin-bg/--m-skin-border` |
 | 壁纸与可读性收尾（v0.2.1） | ✅ 换壁纸 / 恢复默认（导入自动取色 + 按平均亮度自适应面纱 `--m-scrim-pct` ≤86% + 求解重算；拖入页面亦可）；滚动条改 `--m-scrollbar-thumb` 跟随日 / 夜；README 补充 alpha / blur 说明 |
 | 候选种子与滚动条加固（v0.2.2） | ✅ 种子色块改为当前壁纸量化出的 4 个候选（推荐项在前，换壁纸 / 恢复默认 / 从壁纸取色 / 重置主题都重算并高亮）；滚动条改 3 个实色根级内联令牌（thumb / track / hover），不再用 color-mix / 半透明；build 自动给 index.html 资源加 `?v=version` 破缓存 |
@@ -63,7 +63,7 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | R9 URL 路由 / R10 跨标签 / R11 导入导出 / R12 i18n / R13 命令面板 / R15 撤销栈 | ○ / — | 壳层能力（M4 选做）；i18n 在自用中文模板里 — N/A；导入导出/跨标签为 B 层候选（对应壳项目 R9–R15） |
 | R14 状态实验室 + 故障注入 | ○ | M3 做组件状态切态；故障注入最小版同 M3 |
 | R16 测试分层 | ◐ | 53 项 smoke 不依赖演示文案的只有部分（如角色数 49、样例数 12 仍与图鉴绑定）；自检与构建扫描已数据无关 |
-| 逐控件求解接入（不在 v0.0.4，但为「莫奈主题」承诺） | ✅ / ◐ | v0.2.0 首版：`core.js` + `skin.js` 已解可见 `.m-card`（见 §6）；浮层（dialog / menu / select / toast / tooltip / popover）与真实像素对照 → M3 第三批 |
+| 逐控件求解接入（不在 v0.0.4，但为「莫奈主题」承诺） | ✅ | v0.2.0 卡面首版 → v0.4.0 浮层全量接入（见上行）；真实像素对账完成：`docs/PIXEL-AUDIT.md`（4 场景 32 样本 · 26 一致 · 6 超差只记录 · 模型最低 9.48:1 · 实测最低 7.86:1） |
 
 ## 3. v0.0.4 §4 反馈闭环 × 通知（v0.1.2 已落地）
 
@@ -84,7 +84,7 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | 里程碑 | 内容（对应 v0.0.4 条目） | 完成判据（DoD） |
 |---|---|---|
 | **M2 · 让莫奈主题闭环**（v0.2.0 首版完成） | 皮肤驱动接口：标准件卡面写 `--m-skin-bg` + 局部 `--md-sys-color-*`；`core.js` 零 DOM；采样→合成→抬升；hover 状态层改「远离文字」染色；图鉴主题控制台切到求解器；S2-7/R7/R8 字号/间距/触控/层级令牌化 | 已达成：可见 `.m-card` 全部 ≥4.5:1（模型值）+ 报告/状态行；core 472,593 断言；浮动层求解、真实像素实测留 M3（见 §6） |
-| **M3 · 反馈与状态件补齐**（R4/R5/R6/S1-3/S1-5/S3-7，**第一、二批已完成**，第三批待做） | 第一批（✅ v0.3.0）：`.m-alert` / `.m-empty` / `.m-skeleton` / `.m-error` / `.m-save` 四态 / `[data-m-popover]` / error toast 重试 / 字段 aria / 禁用原因；第二批（✅ v0.3.1）：状态实验室（8 切页 + 保存 playground）、故障注入 4 开关、`COMPONENT-CONTRACT.md`、tabs 方向键断言、ErrorBoundary 组件层演示；第三批（○）：浮层求解 + 真实像素对账 | 前两批已达成：18 样例 · 25 自检（9 种注入反例）· 90 项 smoke；第三批按 `docs/M3-GAPS.md` §4 |
+| **M3 · 反馈与状态件补齐**（R4/R5/R6/S1-3/S1-5/S3-7，**三批全部完成 ✅**） | 第一批（✅ v0.3.0）：`.m-alert` / `.m-empty` / `.m-skeleton` / `.m-error` / `.m-save` 四态 / `[data-m-popover]` / error toast 重试 / 字段 aria / 禁用原因；第二批（✅ v0.3.1）：状态实验室（8 切页 + 保存 playground）、故障注入 4 开关、`COMPONENT-CONTRACT.md`、tabs 方向键断言、ErrorBoundary 组件层演示；第三批（✅ v0.4.0）：浮层求解（6 类，α / 反相见 README §6.1）+ `overlayBackdrop` + `overlay-contrast` 断言 + `npm run pixel-audit` 真实像素对账 | 全部达成：18 样例 · 26 自检（10 种注入反例）· 98 项 smoke · core 514,262 · 像素对账 32 样本（26 一致 / 6 超差，实测最低 7.86:1） |
 | **M4 · 并入壳并做壳层**（S1-6/S2-1/S2-4/S3-1/S3-3/R9/R10/R15） | 并入 `monet-glass-shell` 替换手写控件与演示数据；URL 路由白名单、本地持久化 schema/迁移、外观调参撤销栈（Ctrl+Z）、命令面板 | 原壳 87 smoke + 5279 verify 迁移全绿；键盘完整走通主路径；撤销/恢复可测 |
 | **M5 · 可选增强**（R11/R12/R13/R14 完整版） | 导入预检/差异、i18n 字典、跨标签同步、完整故障注入面板 | 按需再定；不做则写 N/A + 理由 |
 
@@ -180,3 +180,16 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 - `docs/COMPONENT-CONTRACT.md`（新）：§1 六族状态适用性矩阵（命令 / 输入 / 内容容器 / 集合容器 / 文档编辑器 / Canvas，逐项适用 / 不适用 + 理由 + Kit 落点与未做归属）；§2 标准件 API 表（模式 / 关键属性 / 事件 detail / 禁用只读语义 + 事件与 API 约定）；§3 反馈选择表（场景 × 可逆性 × 范围 × 阻断 → 选它 / 生命周期）；§4 确认升级路径与只读 / 禁用语义；§5 维护约定。
 - `test/smoke.js`：73 → **90 项**（+17：实验室启动结构；空 / 载 / 错 / 错→重试→载→内容 / 只读 / 异步校验进行中与可用 / 部分成功 + 重试失败项 / 崩溃边界崩溃与恢复；4 个故障开关各 1；tabs ← → Home End + roving tabindex；`state-lab` 反例；空态 kind 断言纳入 first）。`test/shots.js` 增 `s28-lab-content` / `s29-lab-partial` / `s30-lab-faults`。
 - 证据：`npm run check` 全绿（颜色 0/0；令牌扫描 0/0/coarse 1；core 472,593；smoke 90/90）；自检 25/25；`kit.bundle.js` 约 431 KB、`monet-kit.js` 约 303 KB。
+
+
+## 9. v0.4.0 补记（M3 第三批：浮层求解 + 像素对账 C1/C2）
+
+- `src/core.js`：+`overlayBackdrop(B0, layers)`（自下而上叠层：卡面合成色 C → 对话框 44% scrim）与 `DIALOG_SCRIM_ALPHA = 0.44`；`test/core.test.mjs` +浮层不变量 5,952 例（4 种子 × 深浅 × 62 B × 6 类浮层 × page/card 背板：solveGlass 全部 ok、CR ≥ 4.5、C = mix(G,B,α)、极性成立、主色 / 次级按有效极性可读）与背板合成 5 例；总量 472,593 → **514,262**。
+- `src/kit.js`：`notifyOverlay()`（`m-overlay-change`，document 级）；dialog / menu / select / tooltip / popover 的 render 里以 content 显隐变化触发；toast `sync()` 以 live id 集变化触发（不用全页 MutationObserver，避免报告弹窗重绘自激）。
+- `src/skin.js`：`OVERLAYS` 配置（6 类：sel / alpha / scrim / invert）；`solve()` 先解卡面（缓存 `el.__mSkin = { C, mode }`）再解浮层——背板 = 壁纸采样 B0 → `coveringCard`（中心点落在卡面 rect 内的最上层非 bare 卡）→ `overlayBackdrop` → 同一 `solveGlass`（工具提示 `invert: true`）；`applySolved` 写 `--m-skin-fg`、`data-m-skin-c / b`，浮层另写 `data-m-skin-kind`；报告 items 带 `kind / under / scrim / inverted`；`start()` 监听 `m-overlay-change`。
+- `styles/kit.css`：对话框 / 菜单 / 选择器 / 工具提示 / 通知 / 气泡的背景 / 边框 / 文字改 `var(--m-skin-bg|border|fg, 静态回退)`；气泡箭头 `--arrow-background` 跟随 `--m-skin-bg`。
+- `src/audit.js`：25 → **26 条**：`skin-contrast` 扩为「卡面 + 浮层」并校验 `data-m-skin-c`；+`overlay-contrast`（可见浮层必须已求解、kind 合法、ratio ≥ 4.5、令牌齐）。
+- `test/smoke.js`：90 → **98 项**（+8：气泡 / 选择器 / 菜单 / 工具提示（真实鼠标悬停）/ 通知 / 对话框打开即解，ratio ≥ 4.5 且令牌写回；开对话框跑自检 26/26 并注入 ratio 4.10 反例；对话框开着切浅色重解、切回深色还原）。
+- `test/pixel-audit.js`（新，`npm run pixel-audit`）：C2 真实像素对账——4 场景（深 / 浅 × 默认 / 程序化亮色壁纸，壁纸经 `#wallFile` + DataTransfer 导入）×（2 卡面 + 6 浮层）= 32 样本；隐藏子节点与文字 → 整屏截图 → 页面内 canvas 解码 → 3×3 网格取背景、计算样式取前景 → 实测最坏点对比度 vs `data-m-skin-ratio`；阈值 ΔRGB ≤ 12 且 |Δratio| ≤ 0.30；结果 **26 一致 / 6 超差**（卡面 ×2：最坏点吃进壁纸渐变方差，ΔRGB 均值 0.8；通知 ×4：blur(20px) saturate(1.2) 未建模）；模型最低 9.48:1 · 实测最低 7.86:1；写 `docs/PIXEL-AUDIT.md` + `docs/pixel-audit.json`；超差只记录并归因，不自动调模型。
+- 文档：README（§6.1 浮层管线 / §7 边界 / 命令）、AGENTS、CHANGELOG、M3-GAPS（三批完成）、COMPONENT-CONTRACT（浮层求解行 + 新令牌 / 属性）、`index.html`（26 项契约检查、v0.4.0）；`shots/s19-skin-report.png` 已含「浮层 · 对话框」行（报告弹窗自身被求解的证据）。
+- 证据：`npm run check` 全绿（颜色 0/0；令牌扫描 0/0/coarse 1；core **514,262**；smoke **98/98**）；`file://` 直开 26/26；`kit.bundle.js` 约 435 KB、`monet-kit.js` 约 306 KB。

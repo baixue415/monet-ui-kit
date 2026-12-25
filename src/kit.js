@@ -39,6 +39,10 @@ const ICONS = {
 let uidSeq = 0;
 const uid = prefix => `${prefix}-${++uidSeq}`;
 const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
+/* 浮层开合 / 通知增减时通知皮肤驱动重算（皮肤驱动监听 m-overlay-change；不用全页 MutationObserver，避免报告弹窗自激） */
+function notifyOverlay() {
+  document.dispatchEvent(new CustomEvent('m-overlay-change'));
+}
 
 export function hydrateIcons(scope = document) {
   scope.querySelectorAll('[data-m-icon]').forEach(el => {
@@ -232,6 +236,7 @@ function bindDialogs(scope) {
     };
     const machine = new VanillaMachine(dialog.machine, { id: root.id || uid('dialog') });
     let api;
+    let shown = false;
     const render = () => {
       api = dialog.connect(machine.service, normalizeProps);
       if (el.backdrop) spreadProps(el.backdrop, api.getBackdropProps());
@@ -243,6 +248,8 @@ function bindDialogs(scope) {
       root.dataset.state = api.open ? 'open' : 'closed';
       const anyOpen = !!document.querySelector('[data-m-dialog][data-state="open"]');
       document.documentElement.classList.toggle('m-modal-open', anyOpen);
+      const now = api.open;
+      if (now !== shown) { shown = now; notifyOverlay(); }
     };
     machine.start();
     machine.subscribe(render);
@@ -287,6 +294,7 @@ function bindMenus(scope) {
       },
     });
     let api;
+    let shown = false;
     const render = () => {
       api = menu.connect(machine.service, normalizeProps);
       if (trigger) spreadProps(trigger, api.getTriggerProps());
@@ -296,6 +304,8 @@ function bindMenus(scope) {
         spreadProps(node, api.getItemProps({ value, disabled }));
       });
       separators.forEach(node => spreadProps(node, api.getSeparatorProps()));
+      const now = !content.hidden;
+      if (now !== shown) { shown = now; notifyOverlay(); }
     };
     machine.start();
     machine.subscribe(render);
@@ -339,6 +349,7 @@ function bindSelects(scope) {
       },
     });
     let api;
+    let shown = false;
     const render = () => {
       api = select.connect(machine.service, normalizeProps);
       spreadProps(root, api.getRootProps());
@@ -359,6 +370,8 @@ function bindSelects(scope) {
         const ind = node.querySelector('[data-part="item-indicator"]');
         if (ind) spreadProps(ind, api.getItemIndicatorProps({ item }));
       });
+      const now = !content.hidden;
+      if (now !== shown) { shown = now; notifyOverlay(); }
     };
     machine.start();
     machine.subscribe(render);
@@ -419,11 +432,14 @@ function bindTooltips(scope) {
       positioning: { placement: root.dataset.placement || 'top', gutter: 8 },
     });
     let api;
+    let shown = false;
     const render = () => {
       api = tooltip.connect(machine.service, normalizeProps);
       if (trigger) spreadProps(trigger, api.getTriggerProps());
       if (positioner) spreadProps(positioner, api.getPositionerProps());
       spreadProps(content, api.getContentProps());
+      const now = !content.hidden;
+      if (now !== shown) { shown = now; notifyOverlay(); }
     };
     machine.start();
     machine.subscribe(render);
@@ -456,6 +472,7 @@ function bindPopovers(scope) {
       positioning: { placement: root.dataset.placement || 'bottom', gutter: 10 },
     });
     let api;
+    let shown = false;
     const render = () => {
       api = popover.connect(machine.service, normalizeProps);
       if (trigger) spreadProps(trigger, api.getTriggerProps());
@@ -472,6 +489,8 @@ function bindPopovers(scope) {
         if (vis) close.setAttribute('aria-label', vis);
       }
       root.dataset.state = api.open ? 'open' : 'closed';
+      const now = !content.hidden;
+      if (now !== shown) { shown = now; notifyOverlay(); }
     };
     machine.start();
     machine.subscribe(render);
@@ -518,6 +537,7 @@ function createToasts() {
   const history = [];
   const historyById = new Map();
   let gApi;
+  let liveSig = '';
   const groupMachine = new VanillaMachine(toast.group.machine, { id: 'm-toaster', store });
 
   /* 暂时屏蔽（静音）：只活在内存里，到点自动恢复，并把被抑制的条数汇总成一张新通知 */
@@ -729,6 +749,9 @@ function createToasts() {
     if (historyDirty) emitHistory();
     /* 队列顺序 / 高度数组变化后，每张卡片都要重算 --offset / --index（否则新卡片会叠在同一行） */
     for (const rec of live.values()) rec.render();
+    /* 通知增减时通知皮肤驱动重解（浮层求解） */
+    const sig = [...live.keys()].join(',');
+    if (sig !== liveSig) { liveSig = sig; notifyOverlay(); }
   }
 
   groupMachine.start();
@@ -840,7 +863,7 @@ function ensureDelegation() {
 }
 
 const api = {
-  version: '0.3.1',
+  version: '0.4.0',
   start(scope = document) {
     hydrateIcons(scope);
     hydrateAlerts(scope);

@@ -1,15 +1,28 @@
-/* 皮肤驱动运行时：把 core.js 的求解结果写回标准玻璃卡面
-   流程：壁纸 + 面纱 + blur → 200×125 采样画布 → 视口内 .m-card 逐个采样 B → solveGlass →
-        写 --m-skin-bg / --m-skin-border、局部 --md-sys-color-* 覆盖、data-m-solved* 标记 → 报告 + m-skin-report 事件。
-   背板是 position:fixed 的壁纸，所以卡片滚过视口时背景在变：scroll / resize / 主题变化后按 rAF 重算视口附近的目标。 */
+/* 皮肤驱动运行时：把 core.js 的求解结果写回标准玻璃面（卡面 + 浮层）
+   卡面：壁纸 + 面纱 → 200×125 采样画布 → 视口内 .m-card 逐个采样 B → solveGlass → 写 --m-skin-* 与局部 --md-sys-color-*。
+   浮层：对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知打开时，按「壁纸采样 B0 → 覆盖它的最上层卡面合成色 C →（对话框再叠 44% 遮罩）」
+         合成背板 B（core.overlayBackdrop）→ 同一 solveGlass 求解（对话框 α .92、通知 α .93、菜单/选择器/气泡 α 1、工具提示 α 1 反相）。
+   触发：scroll / resize / 主题变化 / 浮层开合与通知增减（kit 派发 m-overlay-change）后按 rAF 重算；报告走 m-skin-report。
+   不做全页 MutationObserver：那会让报告弹窗重绘自身时触发重解，形成自激。 */
 import {
-  SAMPLE_W as SW, SAMPLE_H as SH, TARGET_CR, HOVER_LAYER,
-  slotAlpha, solveGlass, sampleFromData, coverRect, contrast, mix, toHex, hexToRgb, rgba, pickReadable, pickPrimary,
-  SECONDARY_TONES,
+  SAMPLE_W as SW, SAMPLE_H as SH, TARGET_CR, HOVER_LAYER, DIALOG_SCRIM_ALPHA,
+  slotAlpha, solveGlass, sampleFromData, coverRect, contrast, mix, clamp, toHex, hexToRgb, rgba, pickReadable, pickPrimary,
+  SECONDARY_TONES, overlayBackdrop,
 } from './core.js';
 
 const TARGET_SELECTOR = '.m-card:not([data-skin="off"]):not([data-opaque])';
 const NEAR_PAD = 96;
+
+/* 六类浮层：可见表面选择器、不透明度、是否反相（工具提示 = inverse surface） */
+const OVERLAYS = [
+  { kind: 'dialog', sel: '[data-m-dialog] [data-part="content"]', alpha: 0.92, scrim: DIALOG_SCRIM_ALPHA },
+  { kind: 'menu', sel: '[data-m-menu] [data-part="content"]', alpha: 1 },
+  { kind: 'select', sel: '[data-m-select] [data-part="content"]', alpha: 1 },
+  { kind: 'popover', sel: '[data-m-popover] [data-part="content"]', alpha: 1 },
+  { kind: 'tooltip', sel: '[data-m-tooltip] [data-part="content"]', alpha: 1, invert: true },
+  { kind: 'toast', sel: '.m-toast__inner', alpha: 0.93 },
+];
+const OVERLAY_LABEL = { dialog: '浮层 · 对话框', menu: '浮层 · 菜单', select: '浮层 · 选择器', popover: '浮层 · 气泡', tooltip: '浮层 · 工具提示', toast: '浮层 · 通知' };
 
 export function createSkin({ theme, canvas, scope = document, selector = TARGET_SELECTOR } = {}) {
   if (!canvas) throw new Error('createSkin: 需要一个壁纸 canvas');
@@ -59,7 +72,15 @@ export function createSkin({ theme, canvas, scope = document, selector = TARGET_
     return (((h && h.textContent) || el.id || '卡片').trim().replace(/\s+/g, ' ')).slice(0, 28);
   }
 
-  function applyTokens(el, res, pal, light) {
+  function overlayName(el, kind) {
+    const label = OVERLAY_LABEL[kind] || kind;
+    const h = el.querySelector('.m-dialog__title, .m-popover__title, .m-toast__title, [data-part="title"]');
+    const s = h ? (h.textContent || '').trim().replace(/\s+/g, ' ') : '';
+    return s ? `${label} · ${s.slice(0, 20)}` : label;
+  }
+
+  /* 写回同一套令牌 + data 标记；info = { B, kind }（B 为合成后的背板，kind 仅浮层有） */
+  function applySolved(el, res, pal, light, info = {}) {
     const C = res.C;
     const fgHex = toHex(res.F);
     const sec = pickReadable(pal.neutralVariant, C, light ? SECONDARY_TONES.light : SECONDARY_TONES.dark);
@@ -72,6 +93,7 @@ export function createSkin({ theme, canvas, scope = document, selector = TARGET_
     const st = el.style;
     st.setProperty('--m-skin-bg', bare ? 'transparent' : rgba(res.G, res.alpha));
     st.setProperty('--m-skin-border', bare ? 'transparent' : line);
+    st.setProperty('--m-skin-fg', fgHex);
     st.setProperty('--m-hover-tint', theme.hoverTintCss());
     st.setProperty('--md-sys-color-on-surface', fgHex);
     st.setProperty('--md-sys-color-on-surface-variant', toHex(sec.rgb));
@@ -87,6 +109,10 @@ export function createSkin({ theme, canvas, scope = document, selector = TARGET_
     el.dataset.mSkinTone = String(res.tone);
     el.dataset.mSkinLifted = res.adjusted ? '1' : '0';
     el.dataset.mSkinPrimary = prim.ok ? 'ok' : 'fallback';
+    el.dataset.mSkinC = toHex(C);
+    if (info.B) el.dataset.mSkinB = toHex(info.B);
+    if (info.kind) el.dataset.mSkinKind = info.kind;
+    else if (el.dataset.mSkinKind) delete el.dataset.mSkinKind;
 
     const hoverBg = light
       ? mix({ r: 255, g: 255, b: 255 }, C, HOVER_LAYER)
@@ -106,6 +132,8 @@ export function createSkin({ theme, canvas, scope = document, selector = TARGET_
     buildSample();
     const vw = Math.max(1, window.innerWidth), vh = Math.max(1, window.innerHeight);
     const items = [];
+
+    /* 1) 卡面 */
     scope.querySelectorAll(selector).forEach(el => {
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8) return;
@@ -115,15 +143,62 @@ export function createSkin({ theme, canvas, scope = document, selector = TARGET_
       const req = slotAlpha(st.alpha, off);
       const B = sampleFromData(sampleData, SW, SH, vw, vh, r, st.blur);
       const res = solveGlass(B, { baseAlpha: req, auto, toneOff, light, neutral: pal.neutral, toneOf: pal.toneOf });
-      const meta = applyTokens(el, res, pal, light);
+      const meta = applySolved(el, res, pal, light, { B });
+      /* 缓存合成色 C：浮层压在卡面上时，用它当背板层（displayed = mix(G, B, α) = C） */
+      el.__mSkin = { C: res.C, mode: res.mode };
       items.push({
-        name: targetName(el), id: el.id || '',
+        name: targetName(el), id: el.id || '', kind: 'card', under: 'page',
         ...meta,
         mode: res.mode, ratio: res.ratio, lifted: !!res.adjusted,
         alphaReq: req, alpha: res.alpha, tone: res.tone, toneOff,
         B: toHex(B), C: toHex(res.C),
       });
     });
+
+    /* 覆盖浮层中心点的最上层已求解卡面（只取非 bare 玻璃卡；DOM 顺序靠后者在上） */
+    const coveringCard = rect => {
+      const cx = clamp((rect.left + rect.right) / 2, 0, vw - 1);
+      const cy = clamp((rect.top + rect.bottom) / 2, 0, vh - 1);
+      let found = null;
+      scope.querySelectorAll(selector).forEach(card => {
+        const sk = card.__mSkin;
+        if (!sk || sk.mode === 'bare') return;
+        const rc = card.getBoundingClientRect();
+        if (rc.width >= 8 && rc.height >= 8 && cx >= rc.left && cx <= rc.right && cy >= rc.top && cy <= rc.bottom) found = card;
+      });
+      return found;
+    };
+
+    /* 2) 浮层：只解当前可见的（hidden / 宽高为 0 的跳过） */
+    const scrimRgb = hexToRgb(theme.roles.scrim || '#000000');
+    OVERLAYS.forEach(cfg => {
+      scope.querySelectorAll(cfg.sel).forEach(el => {
+        if (el.hidden) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8) return;
+        if (!(r.bottom > -NEAR_PAD && r.top < vh + NEAR_PAD)) return;
+        const effLight = cfg.invert ? !light : light;
+        const B0 = sampleFromData(sampleData, SW, SH, vw, vh, r, st.blur);
+        const layers = [];
+        let under = 'page';
+        const card = coveringCard(r);
+        if (card) { layers.push({ rgb: card.__mSkin.C, alpha: 1 }); under = 'card'; }
+        if (cfg.scrim) layers.push({ rgb: scrimRgb, alpha: cfg.scrim });
+        const B = overlayBackdrop(B0, layers);
+        const req = cfg.alpha;
+        const res = solveGlass(B, { baseAlpha: req, auto, toneOff: 0, light: effLight, neutral: pal.neutral, toneOf: pal.toneOf });
+        const meta = applySolved(el, res, pal, effLight, { B, kind: cfg.kind });
+        items.push({
+          name: overlayName(el, cfg.kind), id: el.id || '', kind: cfg.kind, under,
+          scrim: cfg.scrim || 0, inverted: !!cfg.invert,
+          ...meta,
+          mode: res.mode, ratio: res.ratio, lifted: !!res.adjusted,
+          alphaReq: req, alpha: res.alpha, tone: res.tone, toneOff: 0,
+          B: toHex(B), C: toHex(res.C),
+        });
+      });
+    });
+
     const ratios = items.map(i => i.ratio);
     lastReport = {
       at: Date.now(), auto, light, visible: items.length, items,
@@ -146,10 +221,13 @@ export function createSkin({ theme, canvas, scope = document, selector = TARGET_
       if (started) return;
       started = true;
       const onScroll = () => schedule();
+      const onOverlay = () => schedule();
       window.addEventListener('scroll', onScroll, { passive: true });
       window.addEventListener('resize', onScroll);
+      document.addEventListener('m-overlay-change', onOverlay);
       cleanups.push(() => window.removeEventListener('scroll', onScroll));
       cleanups.push(() => window.removeEventListener('resize', onScroll));
+      cleanups.push(() => document.removeEventListener('m-overlay-change', onOverlay));
       cleanups.push(theme.on(() => schedule()));
       solve();
     },

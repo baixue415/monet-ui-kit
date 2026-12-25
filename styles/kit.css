@@ -348,8 +348,8 @@
 .m-tooltip [data-part="positioner"] { z-index: var(--m-z-tooltip); pointer-events: none; }
 .m-select [data-part="content"] {
   min-width: var(--reference-width, 200px); max-height: 268px; overflow: auto; padding: var(--m-space-1-5);
-  border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--m-r-md);
-  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--m-skin-border, var(--md-sys-color-outline-variant)); border-radius: var(--m-r-md);
+  background: var(--m-skin-bg, var(--md-sys-color-surface-container-high)); color: var(--md-sys-color-on-surface);
   box-shadow: 0 16px 42px color-mix(in srgb, var(--md-sys-color-shadow) 36%, transparent);
   outline: none;
 }
@@ -375,8 +375,8 @@
 .m-menu [data-part="trigger"][data-state="open"] .m-icon { transform: rotate(180deg); }
 .m-menu [data-part="content"] {
   min-width: 196px; padding: var(--m-space-1-5); outline: none;
-  border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--m-r-md);
-  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--m-skin-border, var(--md-sys-color-outline-variant)); border-radius: var(--m-r-md);
+  background: var(--m-skin-bg, var(--md-sys-color-surface-container-high)); color: var(--md-sys-color-on-surface);
   box-shadow: 0 16px 42px color-mix(in srgb, var(--md-sys-color-shadow) 36%, transparent);
 }
 .m-menu__label {
@@ -414,8 +414,8 @@
 .m-dialog [data-part="content"] {
   pointer-events: auto; width: min(440px, 100%); max-height: calc(100vh - 48px); overflow: auto;
   outline: none; border-radius: var(--m-r-lg); color: var(--md-sys-color-on-surface);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 72%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 92%, transparent);
+  border: 1px solid var(--m-skin-border, color-mix(in srgb, var(--md-sys-color-outline-variant) 72%, transparent));
+  background: var(--m-skin-bg, color-mix(in srgb, var(--md-sys-color-surface-container-high) 92%, transparent));
   -webkit-backdrop-filter: blur(calc(var(--m-blur) * 1.4)) saturate(1.2);
   backdrop-filter: blur(calc(var(--m-blur) * 1.4)) saturate(1.2);
   box-shadow: 0 26px 74px color-mix(in srgb, var(--md-sys-color-shadow) 50%, transparent);
@@ -455,7 +455,7 @@
 .m-tooltip { display: inline-block; --z-index: var(--m-z-tooltip); }
 .m-tooltip [data-part="content"] {
   max-width: 240px; padding: var(--m-space-1-5) 9px; border-radius: var(--m-r-sm); pointer-events: none;
-  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface);
+  background: var(--m-skin-bg, var(--md-sys-color-inverse-surface)); color: var(--m-skin-fg, var(--md-sys-color-inverse-on-surface));
   font-size: var(--m-fs-sm); line-height: 1.45;
   box-shadow: 0 8px 24px color-mix(in srgb, var(--md-sys-color-shadow) 32%, transparent);
 }
@@ -478,8 +478,8 @@
 .m-toast__inner {
   display: flex; align-items: flex-start; gap: var(--m-space-2-5); padding: 11px var(--m-space-2-5) 11px var(--m-space-3);
   border-radius: var(--m-r-md); color: var(--md-sys-color-on-surface);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 72%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 93%, transparent);
+  border: 1px solid var(--m-skin-border, color-mix(in srgb, var(--md-sys-color-outline-variant) 72%, transparent));
+  background: var(--m-skin-bg, color-mix(in srgb, var(--md-sys-color-surface-container-high) 93%, transparent));
   -webkit-backdrop-filter: blur(20px) saturate(1.2); backdrop-filter: blur(20px) saturate(1.2);
   box-shadow: 0 16px 42px color-mix(in srgb, var(--md-sys-color-shadow) 40%, transparent);
 }
@@ -604,10 +604,10 @@
 .m-popover [data-part="content"] {
   position: relative; width: min(280px, calc(100vw - 32px)); padding: var(--m-space-3-5) var(--m-space-4);
   outline: none; border-radius: var(--m-r-md); color: var(--md-sys-color-on-surface);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 78%, transparent);
-  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--m-skin-border, color-mix(in srgb, var(--md-sys-color-outline-variant) 78%, transparent));
+  background: var(--m-skin-bg, var(--md-sys-color-surface-container-high));
   box-shadow: 0 16px 42px color-mix(in srgb, var(--md-sys-color-shadow) 36%, transparent);
-  --arrow-background: var(--md-sys-color-surface-container-high);
+  --arrow-background: var(--m-skin-bg, var(--md-sys-color-surface-container-high));
 }
 .m-popover__title { margin: 0; font-size: var(--m-fs-lg); font-weight: 500; line-height: 1.45; }
 .m-popover__desc { margin: var(--m-space-1) 0 0; font-size: var(--m-fs-sm); line-height: 1.6; color: var(--md-sys-color-on-surface-variant); }
