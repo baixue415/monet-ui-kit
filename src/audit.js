@@ -302,6 +302,22 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     items.push(check('disabled-reason', '需要解释的禁用（aria-disabled）都有可达原因', `${dis.length} 个 aria-disabled 控件，缺原因 ${bad.length} 个`, dis.length > 0 && bad.length === 0));
   }
 
+  /* 25. 状态实验室 + 故障注入 */
+  {
+    const lab = document.querySelector('[data-lab]');
+    const triggers = lab ? [...lab.querySelectorAll('[data-lab-tabs] [data-part="trigger"]')] : [];
+    const panels = lab ? [...lab.querySelectorAll('[data-lab-tabs] [data-part="content"]')] : [];
+    const tv = triggers.map(t => t.dataset.value);
+    const pv = panels.map(p => p.dataset.value);
+    const pairsOk = triggers.length >= 6 && triggers.length === panels.length && uniqueNonEmpty(tv) && tv.every(v => pv.includes(v));
+    const panelsOk = panels.every(p => (p.textContent || '').trim().length > 20 && (p.querySelector('.lab__note')?.textContent || '').includes('适用'));
+    const faults = lab ? [...lab.querySelectorAll('[data-fault]')] : [];
+    const faultsOk = faults.length >= 4 && faults.every(f => f.closest('label') && (f.closest('label').textContent || '').trim().length > 0);
+    const savePlay = lab ? !!lab.querySelector('[data-save-demo] [data-m-save]') : false;
+    const badPanels = panels.filter(p => (p.textContent || '').trim().length <= 20 || !(p.querySelector('.lab__note')?.textContent || '').includes('适用')).length;
+    items.push(check('state-lab', '状态实验室：≥6 个状态切页成对且各有「适用」说明 · 故障注入 4 开关有名称 · 保存 playground 就位', `${triggers.length} 个状态 · ${panels.length} 个面板（不合格 ${badPanels}）· 故障开关 ${faults.length} 个 · 保存 playground ${savePlay ? '有' : '无'}`, pairsOk && panelsOk && faultsOk && savePlay));
+  }
+
   const passed = items.filter(i => i.pass).length;
   return { total: items.length, passed, failed: items.filter(i => !i.pass), items };
 }

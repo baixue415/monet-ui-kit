@@ -491,9 +491,172 @@ function renderSidenav() {
   const items = [
     { id: 'theme', num: '00', label: '主题运行时' },
     ...SECTIONS.map(s => ({ id: s.id, num: s.num, label: s.title })),
-    { id: 'contract', num: '07', label: '给 AI 的约定' },
+    { id: 'lab', num: '07', label: '状态实验室' },
+    { id: 'contract', num: '08', label: '给 AI 的约定' },
   ];
   return items.map(it => `<a class="sidenav__link" href="#sec-${it.id}" data-nav="${it.id}"><span>${esc(it.label)}</span><span class="sidenav__num">${it.num}</span></a>`).join('');
+}
+
+/* ------------------------------------------------------------------ 状态实验室（07） */
+
+const LAB_STATES = [
+  ['content', '内容'], ['empty', '空'], ['loading', '载'], ['error', '错'],
+  ['readonly', '只读'], ['validating', '异步校验'], ['partial', '部分成功'], ['boundary', '崩溃边界'],
+];
+
+function renderLab() {
+  const triggers = LAB_STATES.map(([v, label]) => `<button type="button" class="m-tabs__trigger" data-part="trigger" data-value="${v}">${label}</button>`).join('');
+  const panel = (value, body) => `<div class="m-tabs__panel lab__panel" data-part="content" data-value="${value}"><div class="lab__state" data-state-panel="${value}">${body}</div></div>`;
+  const skeletonRow = `<div class="skeleton-row"><span class="m-skeleton" data-shape="circle"></span><div class="m-skeleton-group"><span class="m-skeleton" data-shape="line" data-width="medium"></span><span class="m-skeleton" data-shape="line" data-width="short"></span></div></div>`;
+  return `
+  <header class="sec__head">
+    <span class="sec__num">07</span>
+    <div>
+      <h2>状态实验室</h2>
+      <p>同一块界面切 8 种状态：内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界（标签页可用 ←/→/Home/End 切换）。每个切页写明「适用 / 不适用 + 理由」；下方是保存四态 playground 与 4 个故障注入开关（只影响本页演示，刷新即复位）。</p>
+    </div>
+  </header>
+  <div class="m-card lab" data-lab data-skin-name="状态实验室">
+    <div class="m-tabs lab__tabs" data-m-tabs data-default-value="content" data-lab-tabs>
+      <div class="m-tabs__list" data-part="list" aria-label="组件状态">${triggers}</div>
+      ${panel('content', `
+        <div class="lab__mock">
+          <div class="lab__mock-head"><b>工作区成员</b><span class="m-badge" data-tone="outline">4 人</span><span class="lab__spacer"></span><button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-lab-action="reload"><span class="m-icon" data-m-icon="refresh"></span>首次加载（切到「载」）</button></div>
+          <div class="lab__row"><span class="lab__avatar">安</span><div class="lab__meta"><b>安琪</b><span>admin · 所有者</span></div><span class="m-badge" data-tone="primary">你</span></div>
+          <div class="lab__row"><span class="lab__avatar">北</span><div class="lab__meta"><b>北雪</b><span>editor · 可编辑</span></div><span class="m-badge" data-tone="outline">在线</span></div>
+          <div class="lab__row"><span class="lab__avatar">陈</span><div class="lab__meta"><b>陈默</b><span>viewer · 只读</span></div></div>
+          <div class="lab__row"><span class="lab__avatar">丁</span><div class="lab__meta"><b>丁一</b><span>editor · 可编辑</span></div><span class="m-badge" data-tone="outline">离线</span></div>
+        </div>
+        <p class="lab__note"><b>适用</b>：内容容器 / 集合容器（默认有内容态）。<b>不适用</b>：—。点「首次加载」切到「载」看骨架；<b>刷新保旧</b>时应保留旧内容 + <code>aria-busy</code>，不要整块换成骨架。</p>`)}
+      ${panel('empty', `
+        <div class="m-empty" data-kind="first">
+          <span class="m-empty__icon" data-part="icon"></span>
+          <h3 class="m-empty__title">还没有成员</h3>
+          <p class="m-empty__desc">邀请第一个人加入这个工作区，或从成员列表文件导入。</p>
+          <div class="m-empty__actions">
+            <button type="button" class="m-btn" data-variant="filled" data-size="sm" data-lab-action="invite"><span class="m-icon" data-m-icon="plus"></span>邀请成员</button>
+            <button type="button" class="m-btn" data-variant="text" data-size="sm" data-lab-action="import">导入成员</button>
+          </div>
+        </div>
+        <p class="lab__note"><b>适用</b>：内容容器 / 集合容器。<code>data-kind</code> 四种：first 首次使用 · no-result 筛选无结果（CTA 固定为「清除筛选」）· cleared 清空后 · forbidden 无权限。<b>不适用</b>：命令控件（按钮没有空态）；<b>加载失败不得用空态</b>（改用 .m-error），空态里也不放骨架屏。</p>`)}
+      ${panel('loading', `
+        <div class="lab__mock" data-loading-slot aria-busy="true">
+          <span class="m-sr-only">正在加载成员列表…</span>
+          ${skeletonRow}${skeletonRow}${skeletonRow}
+        </div>
+        <p class="lab__note"><b>适用</b>：内容容器 / 集合的<b>首次加载</b>、异步选项容器。<b>不适用</b>：刷新保旧（保留旧内容 + <code>aria-busy</code>，不要整块换骨架）；表单输入框本身。<code>.m-skeleton</code> 自动 <code>aria-hidden</code>，外层容器负责 <code>aria-busy="true"</code> 与 <code>.m-sr-only</code> 文案。</p>`)}
+      ${panel('error', `
+        <div class="m-error" data-error-kind="network">
+          <span class="m-error__icon" data-part="icon"></span>
+          <div class="m-error__body">
+            <h3 class="m-error__title">成员列表加载失败</h3>
+            <p class="m-error__desc">无法连接本地服务（E_TIMEOUT）。当前筛选与未保存的邀请已保留。</p>
+          </div>
+          <div class="m-error__actions">
+            <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-retry><span class="m-icon" data-m-icon="refresh"></span>重试</button>
+            <button type="button" class="m-btn" data-variant="text" data-size="sm" data-lab-action="diag">查看诊断</button>
+          </div>
+        </div>
+        <p class="lab__note"><b>适用</b>：区块 / 页面 / 集合加载失败——必须给「原因 + 下一步」。点「重试」→ 切到「载」→ 约 1 秒后回「内容」。<b>不适用</b>：字段级格式校验（用 <code>.m-field[data-invalid]</code> + helper）；只靠颜色不给文字 / 图标的错误。</p>`)}
+      ${panel('readonly', `
+        <div class="lab__mock">
+          <div class="lab__mock-head"><b>工作区设置</b><span class="m-badge" data-tone="outline">只读</span></div>
+          <label class="m-field">
+            <span class="m-field__label">工作区名称</span>
+            <span class="m-field__box"><input class="m-field__input" type="text" value="Monet Lab" readonly></span>
+            <span class="m-field__helper">当前角色是访客，只有管理员可以修改名称。</span>
+          </label>
+          <div class="m-alert" data-layout="inline" data-tone="info">
+            <span class="m-alert__icon" data-part="icon"></span>
+            <div class="m-alert__body">
+              <p class="m-alert__title">你是访客（只读）</p>
+              <p class="m-alert__desc">可以查看设置但不能修改；需要编辑请向管理员申请「编辑者」角色。</p>
+            </div>
+            <button type="button" class="m-btn" data-variant="text" data-size="sm" data-lab-action="request">申请编辑权限</button>
+          </div>
+        </div>
+        <p class="lab__note"><b>适用</b>：详情 / 设置 / 文档（值可见但不可改，并说明原因）。输入框用原生 <code>readonly</code>（可聚焦、可复制），不是 <code>disabled</code>。<b>不适用</b>：短暂不可用（用 <code>aria-disabled="true"</code> + 原因）；危险动作的确认（用 Dialog / Popover，不是禁用）。</p>`)}
+      ${panel('validating', `
+        <div class="lab__mock">
+          <label class="m-field" data-lab-check-field>
+            <span class="m-field__label">工作区标识符</span>
+            <span class="m-field__box">
+              <input class="m-field__input" type="text" value="monet-lab" data-lab-check-input>
+              <span class="lab__spinner" data-lab-spinner aria-hidden="true" hidden></span>
+            </span>
+            <span class="m-field__helper" data-lab-check-helper>正在检查是否已被占用…</span>
+          </label>
+          <div class="lab__row-actions">
+            <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-lab-action="recheck"><span class="m-icon" data-m-icon="refresh"></span>再检查一次</button>
+            <span class="lab__hint" role="status" aria-live="polite" data-lab-check-live></span>
+          </div>
+        </div>
+        <p class="lab__note"><b>适用</b>：输入控件（唯一性 / 远程格式检查）：检查中不阻断继续输入，结果只认最后一次请求。<b>不适用</b>：容器级加载（用 .m-skeleton）；把「检查中」当错误态标红。打开故障「字段异步校验失败」再点「再检查一次」会得到失败态。</p>`)}
+      ${panel('partial', `
+        <div class="lab__mock">
+          <div class="m-alert" data-layout="inline" data-tone="warning">
+            <span class="m-alert__icon" data-part="icon"></span>
+            <div class="m-alert__body">
+              <p class="m-alert__title">导入完成：成功 18 项 · 失败 2 项</p>
+              <p class="m-alert__desc">20 个成员里有 2 个没导入成功；已成功的 18 项保持不变，只需处理失败项。</p>
+            </div>
+          </div>
+          <ul class="lab__list">
+            <li class="lab__list-row">
+              <span class="m-badge" data-tone="error">失败</span>
+              <span class="lab__list-main"><b>第 3 行 · anqi@example</b><span>邮箱格式不正确，应为 name@domain.tld。</span></span>
+              <button type="button" class="m-btn" data-variant="text" data-size="sm" data-lab-action="fix-row">修正</button>
+            </li>
+            <li class="lab__list-row">
+              <span class="m-badge" data-tone="error">失败</span>
+              <span class="lab__list-main"><b>第 7 行 · bo@example.com</b><span>已经是这个工作区的成员，已跳过。</span></span>
+              <span class="m-badge" data-tone="outline">无需处理</span>
+            </li>
+          </ul>
+          <div class="lab__row-actions">
+            <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-lab-action="retry-failed"><span class="m-icon" data-m-icon="refresh"></span>重试失败项（2）</button>
+            <button type="button" class="m-btn" data-variant="text" data-size="sm" data-lab-action="export-failed">导出失败清单</button>
+          </div>
+        </div>
+        <p class="lab__note"><b>适用</b>：批量导入 / 批量删除 / 导出——成功 N · 失败 M，逐项原因，只重试失败项；不承诺「撤销已成功项」，除非确实支持完整撤销或补偿。<b>不适用</b>：单条记录的动作（用 .m-error 或错误 toast + 重试）。</p>`)}
+      ${panel('boundary', `
+        <div class="lab__mock" data-boundary-slot>
+          <div class="lab__mock-head"><b>成员小部件</b><span class="m-badge" data-tone="outline">独立渲染</span><span class="lab__spacer"></span><button type="button" class="m-btn" data-variant="outlined" data-size="sm" data-lab-action="crash"><span class="m-icon" data-m-icon="alert"></span>让这个小部件崩溃</button></div>
+          <div class="lab__row"><span class="lab__avatar">安</span><div class="lab__meta"><b>安琪</b><span>admin · 所有者</span></div></div>
+          <div class="lab__row"><span class="lab__avatar">北</span><div class="lab__meta"><b>北雪</b><span>editor · 可编辑</span></div></div>
+          <p class="lab__hint">这块小部件有自己的渲染边界；它崩了，页面其余部分不受影响。</p>
+        </div>
+        <p class="lab__note"><b>适用</b>：区块级 / 小部件级渲染失败的隔离（ErrorBoundary 组件层）：小部件崩了，把边界内的内容换成 <code>.m-error</code> 占位（原因 + 重试回调），重试时重建小部件，不把整页打崩。<b>不适用</b>：跨页面 / 全局崩溃（<code>window.onerror</code> / <code>unhandledrejection</code> 归 M4 壳层）。</p>`)}
+    </div>
+    <div class="lab__grid">
+      <section class="lab__block">
+        <h3 class="lab__title">保存四态 playground</h3>
+        <p class="lab__desc">改输入 → 未保存；点保存 → 保存中… → 已保存于 HH:mm。打开右侧「下一次保存失败」后再保存会失败一次，点「重试」恢复；打开「慢网 1.2s」会让「保存中」多停 0.35 秒。</p>
+        <div class="save-demo" data-save-demo>
+          <div class="preview-row save-demo__row">
+            <label class="m-field save-demo__field">
+              <span class="m-field__label">工作区名称</span>
+              <span class="m-field__box"><input class="m-field__input" type="text" value="Monet Lab" data-save-input></span>
+              <span class="m-field__helper">改动先标「未保存」，点保存后模拟写入。</span>
+            </label>
+            <span class="m-save" data-m-save data-state="saved" data-saved-at="12:00"></span>
+            <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-save-action><span class="m-icon" data-m-icon="check"></span>保存</button>
+          </div>
+        </div>
+      </section>
+      <section class="lab__block">
+        <h3 class="lab__title">故障注入</h3>
+        <p class="lab__desc">四个开关只影响本页演示（保存 / 异步校验 / 慢网 / 静音连发），不改真实行为，刷新即复位。</p>
+        <div class="lab__faults" data-fault-panel>
+          <label class="m-switch"><input class="m-switch__input" type="checkbox" role="switch" data-fault="save-fail"><span class="m-switch__track"><span class="m-switch__thumb"></span></span><span>下一次保存失败（触发后自动复位）</span></label>
+          <label class="m-switch"><input class="m-switch__input" type="checkbox" role="switch" data-fault="field-fail"><span class="m-switch__track"><span class="m-switch__thumb"></span></span><span>字段异步校验失败（标识符被占用）</span></label>
+          <label class="m-switch"><input class="m-switch__input" type="checkbox" role="switch" data-fault="slow"><span class="m-switch__track"><span class="m-switch__thumb"></span></span><span>慢网 1.2s（保存 / 加载 / 校验都拖到 1.2 秒）</span></label>
+          <label class="m-switch"><input class="m-switch__input" type="checkbox" role="switch" data-fault="mute-flood"><span class="m-switch__track"><span class="m-switch__thumb"></span></span><span>静音期间连发 5 条（关掉开关即解除静音）</span></label>
+        </div>
+        <p class="lab__desc">打开「静音期间连发 5 条」后不会出现卡片：顶栏「静音通知」显示「已静音 · 未显示 5」，5 条记录进入「通知历史」待销项；关掉开关会汇总「静音结束 · 静音期间有 5 条通知未显示」。</p>
+      </section>
+    </div>
+  </div>`;
 }
 
 function renderConsole(theme) {
@@ -589,7 +752,7 @@ function renderGallery() {
 function renderContract() {
   return `
   <header class="sec__head">
-    <span class="sec__num">07</span>
+    <span class="sec__num">08</span>
     <div><h2>给 AI 的约定</h2><p>每次新会话先把下面这段贴给 AI（或存进项目的 AGENTS.md）。它把「自由发挥」换成「先查图鉴、只用标准件、自检通过」。</p></div>
   </header>
   <div class="contract">
@@ -824,6 +987,8 @@ export function mountGallery(theme, wallpaperCanvas) {
   document.getElementById('sidenav').innerHTML = renderSidenav();
   document.getElementById('consoleHost').innerHTML = renderConsole(theme);
   document.getElementById('gallery').innerHTML = renderGallery();
+  const labHost = document.getElementById('sec-lab');
+  if (labHost) labHost.innerHTML = renderLab();
   document.getElementById('contractHost').innerHTML = renderContract();
 
   MonetKit.start(document);
@@ -1093,7 +1258,10 @@ export function mountGallery(theme, wallpaperCanvas) {
 
   document.addEventListener('m-retry', ev => {
     const block = ev.target.closest('.m-error');
-    const btn = block?.querySelector('[data-m-retry]');
+    if (!block) return;
+    if (block.closest('[data-boundary-slot]')) { restoreBoundary(); return; }
+    if (block.closest('[data-lab]')) { labReload(); return; }
+    const btn = block.querySelector('[data-m-retry]');
     const [title, description, tone] = (btn?.dataset.demoRetry || '').split('|');
     if (title) MonetKit.toast({ title, description: description || '', tone: tone || 'info' });
   });
@@ -1108,8 +1276,9 @@ export function mountGallery(theme, wallpaperCanvas) {
     const actionBtn = demo.querySelector('[data-save-action]');
     const failChk = demo.querySelector('[data-save-fail]');
     if (!saveEl) return;
-    const willFail = !!(failChk && failChk.checked);
-    if (willFail) failChk.checked = false;
+    const ownFail = !!(failChk && failChk.checked);
+    if (ownFail) failChk.checked = false;
+    const willFail = ownFail || consumeFault('save-fail');
     const { rev } = MonetKit.setSaveState(saveEl, 'saving');
     if (actionBtn) actionBtn.setAttribute('aria-busy', 'true');
     setTimeout(() => {
@@ -1117,7 +1286,7 @@ export function mountGallery(theme, wallpaperCanvas) {
       if (!saveEl.isConnected) return;
       if (willFail) MonetKit.setSaveState(saveEl, 'error', { rev });
       else MonetKit.setSaveState(saveEl, 'saved', { rev });
-    }, 850);
+    }, faultDelay(850));
   };
 
   document.addEventListener('input', ev => {
@@ -1135,6 +1304,133 @@ export function mountGallery(theme, wallpaperCanvas) {
   document.addEventListener('m-save-retry', ev => {
     const demo = ev.target.closest('[data-save-demo]');
     if (demo) beginSave(demo);
+  });
+
+  /* --- M3 第二批：状态实验室 + 故障注入（只影响本页演示） --- */
+  const lab = document.querySelector('[data-lab]');
+  const labTabs = lab?.querySelector('[data-lab-tabs]');
+  const faults = { 'save-fail': false, 'field-fail': false, slow: false, 'mute-flood': false };
+  const faultEl = key => lab?.querySelector(`[data-fault="${key}"]`);
+  const faultDelay = base => (faults.slow ? 1200 : base);
+  const consumeFault = key => {
+    if (!faults[key]) return false;
+    faults[key] = false;
+    const el = faultEl(key);
+    if (el) el.checked = false;
+    return true;
+  };
+  const setLab = value => { if (labTabs?.__kit) labTabs.__kit.setValue(value); };
+
+  let labTimer = null;
+  const labReload = () => {
+    if (!lab) return;
+    if (labTimer) clearTimeout(labTimer);
+    setLab('loading');
+    labTimer = setTimeout(() => {
+      labTimer = null;
+      setLab('content');
+      MonetKit.toast({ title: '重新加载完成', description: '成员列表已恢复（演示，没有发请求）。', tone: 'success', duration: 2200 });
+    }, faultDelay(900));
+  };
+
+  let checkSeq = 0;
+  const runAsyncCheck = () => {
+    if (!lab) return;
+    const field = lab.querySelector('[data-lab-check-field]');
+    const input = lab.querySelector('[data-lab-check-input]');
+    const helper = lab.querySelector('[data-lab-check-helper]');
+    const spinner = lab.querySelector('[data-lab-spinner]');
+    const live = lab.querySelector('[data-lab-check-live]');
+    if (!field || !input || !helper) return;
+    const seq = ++checkSeq;
+    field.removeAttribute('data-invalid');
+    if (spinner) spinner.hidden = false;
+    helper.textContent = '正在检查是否已被占用…';
+    if (live) live.textContent = '正在检查…';
+    setTimeout(() => {
+      if (seq !== checkSeq || !field.isConnected) return;
+      if (spinner) spinner.hidden = true;
+      const value = input.value.trim() || '未命名';
+      if (faults['field-fail']) {
+        field.setAttribute('data-invalid', '');
+        helper.textContent = '「' + value + '」已被占用，换一个试试。';
+        if (live) live.textContent = '检查完成：已被占用';
+      } else {
+        helper.textContent = '「' + value + '」可用。';
+        if (live) live.textContent = '检查完成：可用';
+      }
+    }, faultDelay(900));
+  };
+
+  const boundarySlot = lab?.querySelector('[data-boundary-slot]');
+  const boundaryHtml = boundarySlot ? boundarySlot.innerHTML : '';
+  const crashBoundary = () => {
+    if (!boundarySlot) return;
+    boundarySlot.innerHTML = `
+      <div class="lab__mock-head"><b>成员小部件</b><span class="m-badge" data-tone="error">已隔离</span></div>
+      <div class="m-error" data-error-kind="boundary">
+        <span class="m-error__icon" data-part="icon"></span>
+        <div class="m-error__body">
+          <h3 class="m-error__title">这个小部件崩溃了</h3>
+          <p class="m-error__desc">渲染成员列表时出错（演示：E_RENDER）。其余区域不受影响，可重试重建。</p>
+        </div>
+        <div class="m-error__actions">
+          <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-retry><span class="m-icon" data-m-icon="refresh"></span>重试</button>
+        </div>
+      </div>`;
+    MonetKit.start(boundarySlot);
+  };
+  const restoreBoundary = () => {
+    if (!boundarySlot) return;
+    boundarySlot.innerHTML = boundaryHtml;
+    MonetKit.start(boundarySlot);
+    MonetKit.toast({ title: '小部件已恢复', description: '边界内重新渲染成功。', tone: 'success', duration: 2400 });
+  };
+
+  labTabs?.addEventListener('m-change', ev => {
+    if (ev.detail?.value === 'validating') runAsyncCheck();
+  });
+
+  const floodMuted = () => {
+    MonetKit.muteToasts(60000);
+    for (let i = 1; i <= 5; i++) {
+      MonetKit.toast({ title: '静音期间的第 ' + i + ' 条通知', description: '不弹卡片；解除静音时汇总条数，并记入通知历史。', tone: 'info' });
+    }
+  };
+  document.addEventListener('change', ev => {
+    const input = ev.target.closest('[data-fault]');
+    if (!input) return;
+    const key = input.dataset.fault;
+    faults[key] = input.checked;
+    if (key === 'mute-flood') {
+      if (input.checked) floodMuted();
+      else if (MonetKit.toastsMuted()) MonetKit.unmuteToasts();
+    }
+  });
+  document.addEventListener('m-toast-mute', ev => {
+    const chk = faultEl('mute-flood');
+    if (chk && chk.checked && ev.detail && ev.detail.muted === false) {
+      chk.checked = false;
+      faults['mute-flood'] = false;
+    }
+  });
+  document.addEventListener('click', ev => {
+    const act = ev.target.closest('[data-lab-action]');
+    if (!act) return;
+    const kind = act.dataset.labAction;
+    if (kind === 'reload') { labReload(); return; }
+    if (kind === 'recheck') { runAsyncCheck(); return; }
+    if (kind === 'crash') { crashBoundary(); return; }
+    if (kind === 'invite') { MonetKit.toast({ title: '邀请成员', description: '演示：真实场景打开邀请弹窗或复制邀请链接。', tone: 'info' }); return; }
+    if (kind === 'import') { MonetKit.toast({ title: '导入成员', description: '演示：真实场景打开导入向导弹窗。', tone: 'info' }); return; }
+    if (kind === 'diag') { MonetKit.toast({ title: '诊断信息已复制', description: '演示：错误码 E_TIMEOUT · 请求 ID 7f3a。', tone: 'info' }); return; }
+    if (kind === 'request') { MonetKit.toast({ title: '已申请编辑权限', description: '演示：管理员会收到申请。', tone: 'info' }); return; }
+    if (kind === 'fix-row') { MonetKit.toast({ title: '修正第 3 行', description: '演示：真实场景定位到导入预览表格并高亮该行。', tone: 'info' }); return; }
+    if (kind === 'export-failed') { MonetKit.toast({ title: '已导出失败清单', description: '演示：failed-2.csv 生成在本地（没有真的写文件）。', tone: 'success' }); return; }
+    if (kind === 'retry-failed') {
+      MonetKit.toast({ title: '正在重试 2 个失败项…', description: '只重试失败项，已成功的 18 项不动。', tone: 'info', duration: 1400 });
+      setTimeout(() => MonetKit.toast({ title: '重试完成：成功 1 · 仍失败 1', description: '第 7 行已是成员，无需处理；第 3 行请先修正邮箱。', tone: 'warning', duration: 3600 }), 700);
+    }
   });
 
   /* --- 契约自检 --- */

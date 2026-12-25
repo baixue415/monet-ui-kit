@@ -1,4 +1,4 @@
-# Monet UI Kit · v0.3.0
+# Monet UI Kit · v0.3.1
 
 原生 HTML 标准件 + 莫奈（M3）动态配色令牌 + Zag 无头行为内核。
 
@@ -12,8 +12,8 @@
 
 1. 打开 `index.html`（或 `npm run check` 后看 `shots/`）。
 2. 在「主题运行时」里点种子、切浅色/深色、拖 alpha / blur / radius / contrast —— 组件一行不用改。
-3. 往下翻 18 张标准样例卡（含 M3 的提示 / 保存四态 / 状态块 / 轻确认气泡）：左边能点，右边是**唯一标准写法**与规则。
-4. 点右上角「契约自检」：24 条断言直接扫描当前页面。
+3. 往下翻 18 张标准样例卡（含 M3 的提示 / 保存四态 / 状态块 / 轻确认气泡）：左边能点，右边是**唯一标准写法**与规则；再往下是 07 状态实验室（切 8 种状态 + 4 个故障注入开关）。
+4. 点右上角「契约自检」：25 条断言直接扫描当前页面。
 5. 点「复制 AI 约定」：把这段贴进任何新会话，AI 就只会用标准件。
 
 ## 2. 目录
@@ -33,26 +33,27 @@ monet-ui-kit/
 │  ├─ core.js            ★ 零 DOM 求解核心：slotAlpha / solveGlass / solveBare / sampleFromData / pickReadable / pickPrimary / hoverComposite
 │  ├─ skin.js            ★ 皮肤驱动：壁纸 + 面纱 + blur → 200×125 采样画布 → 可见 .m-card 逐个求解 → 写回令牌与 data-m-solved
 │  ├─ kit.js             标准件行为层：图标表、原生控件增强、dialog/menu/select/tabs/tooltip/toast/popover 接线、alert / 状态块 / 字段 aria / 保存四态水合
-│  ├─ gallery.js         图鉴与主题控制台（所有样例都从这里注册）
+│  ├─ gallery.js         图鉴、主题控制台、状态实验室（07）与故障注入（所有样例都从这里注册）
 │  ├─ snippets.js        ★ 标准写法唯一真源（图鉴代码块、复制按钮、AI 约定都引用它）
-│  ├─ audit.js           契约自检：24 条断言（结构 / 约定 / 可访问名称 / 颜色字面量 / 皮肤对比度 / 令牌纪律 / M3 状态件）
+│  ├─ audit.js           契约自检：25 条断言（结构 / 约定 / 可访问名称 / 颜色字面量 / 皮肤对比度 / 令牌纪律 / M3 状态件 / 状态实验室）
 │  ├─ wallpaper.js       壁纸（默认渐变 / 导入图片，resize 保留来源）+ 整图色调取种子 + 平均亮度
 │  ├─ lib.js             纯净库入口
 │  └─ main.js            图鉴应用入口
 ├─ scripts/gen-tokens.mjs  生成 styles/tokens.css 基线
 ├─ build.mjs             esbuild 打包 + 颜色字面量与令牌纪律扫描（结果注入自检）
-├─ test/smoke.js         无头 Chrome 回归（73 项断言）
+├─ test/smoke.js         无头 Chrome 回归（90 项断言）
 ├─ test/core.test.mjs    core.js 的 Node 不变量扫描（47 万+ 断言）
 ├─ test/shots.js         巡检截图（深/浅、各区块、窄屏）
 ├─ docs/PROGRESS-v0.0.4.md  对照 v0.0.4 的进度、缺口与下一里程碑
-├─ docs/M3-GAPS.md       M3 缺件清单与规格（第一批 A1–A9 已完成；B/C 批待做）
-├─ CHANGELOG.md          版本记录（v0.1.0 → v0.3.0，每版对应验收数字）
+├─ docs/M3-GAPS.md       M3 缺件清单与规格（第一、二批已完成；第三批浮层求解待做）
+├─ docs/COMPONENT-CONTRACT.md 组件契约：六族状态适用性矩阵 + 每标准件 API 表 + 反馈选择表 + 确认 / 禁用 / 只读语义
+├─ CHANGELOG.md          版本记录（v0.1.0 → v0.3.1，每版对应验收数字）
 ├─ THIRD-PARTY-NOTICES.md 第三方许可（MCU Apache-2.0 / Zag MIT / Lucide ISC / esbuild MIT）
 ├─ AGENTS.md             给 AI 的硬约定（仓库级）
 └─ README.md
 ```
 
-> 文档地图：**怎么用**看本文件；**AI 每次会话先读**看 `AGENTS.md`；**现在做到哪、还差什么**看 `docs/PROGRESS-v0.0.4.md`（M3 缺件规格见 `docs/M3-GAPS.md`）；**每个版本改了什么**看 `CHANGELOG.md`；**第三方许可**看 `THIRD-PARTY-NOTICES.md`。图鉴页 `index.html` 是唯一验收现场（自动生成的 `shots/0*.png` 不入库，精选巡检图 `shots/s*.png` 入库）。
+> 文档地图：**怎么用**看本文件；**AI 每次会话先读**看 `AGENTS.md`；**现在做到哪、还差什么**看 `docs/PROGRESS-v0.0.4.md`（M3 缺件规格见 `docs/M3-GAPS.md`）；**状态适用 / API / 反馈选择**看 `docs/COMPONENT-CONTRACT.md`；**每个版本改了什么**看 `CHANGELOG.md`；**第三方许可**看 `THIRD-PARTY-NOTICES.md`。图鉴页 `index.html` 是唯一验收现场（自动生成的 `shots/0*.png` 不入库，精选巡检图 `shots/s*.png` 入库）。
 
 ## 3. 新壳最小接入
 
@@ -126,14 +127,14 @@ monet-ui-kit/
 只写文档没用，这里用四层把标准钉住：
 
 1. **唯一真源**：`src/snippets.js` 是标准写法的唯一出处；图鉴右侧代码块、样例右上角「复制」、`AGENTS.md` 都指向它。
-2. **图鉴即验收单**：18 张样例卡注册在 `src/gallery.js`（01 按钮 / 02 表单 / 03 浮层 / 04 导航 / 05 反馈 / 06 状态块）；每个样例必须带动手能点的实时预览 + 标准写法 + 规则。没有样例的东西不算标准件。
-3. **契约自检（24 条断言，页面里跑）**：
+2. **图鉴即验收单**：18 张样例卡注册在 `src/gallery.js`（01 按钮 / 02 表单 / 03 浮层 / 04 导航 / 05 反馈 / 06 状态块）；每个样例必须带动手能点的实时预览 + 标准写法 + 规则；另有 07 状态实验室（8 个状态切页 + 4 个故障注入开关 + 保存 playground），每个切页写明「适用 / 不适用 + 理由」。没有样例的东西不算标准件。
+3. **契约自检（25 条断言，页面里跑）**：
    令牌完整 · 组件样式零颜色字面量 · 所有 button 有 type · 图标按钮有 aria-label · 图标已水合且隐藏 ·
    变体/尺寸白名单 · 标准件零内联颜色 · 对话框结构 · 选择器结构 · 菜单结构 · 标签页值成对 ·
    表单控件有可访问名称 · 对话框触发器引用有效 · 标准样例齐全带代码 · 通知生命周期与静音入口 · 通知历史与销项入口 ·
    皮肤求解对比度（已求解卡面 ≥1、全部 ratio ≥ 4.5、无 fail、求解令牌齐全）· 字号/层级令牌纪律（kit.css 原始字号 0 / 数字 z-index 0 / coarse 块存在）·
-   **M3 新增 6 条**：提示/横幅（tone 白名单、role 对应、图标已注入、关闭按钮有名称）· 状态块（空态三件套 + kind、错误块原因+出路+labelledby、骨架屏 aria-hidden 且在 aria-busy 容器内）· 保存四态（白名单、live region、时间线、error 带重试）· 字段 aria（helper 进 aria-describedby、失效写 aria-invalid）· 轻确认气泡结构 · 禁用原因可达（aria-disabled 必须有 aria-describedby 或 title）。
-   它是真会失败的：`test/smoke.js` 里专门注入过缺 `type` 的按钮与 6 种 M3 坏样本（改错 role、骨架屏移出 aria-busy、保存状态写非法值、删掉 aria-describedby、清空气泡描述、删掉禁用原因），断言对应 id 必须报错、恢复后全绿。
+   **M3 新增 7 条**：提示/横幅（tone 白名单、role 对应、图标已注入、关闭按钮有名称）· 状态块（空态三件套 + kind、错误块原因+出路+labelledby、骨架屏 aria-hidden 且在 aria-busy 容器内）· 保存四态（白名单、live region、时间线、error 带重试）· 字段 aria（helper 进 aria-describedby、失效写 aria-invalid）· 轻确认气泡结构 · 禁用原因可达（aria-disabled 必须有 aria-describedby 或 title）· 状态实验室（≥6 个状态切页成对且各有「适用」说明、故障注入 4 开关有名称、保存 playground 就位）。
+   它是真会失败的：`test/smoke.js` 里专门注入过缺 `type` 的按钮与 7 种 M3 坏样本（改错 role、骨架屏移出 aria-busy、保存状态写非法值、删掉 aria-describedby、清空气泡描述、删掉禁用原因、清空实验室切页说明），断言对应 id 必须报错、恢复后全绿。
 4. **AI 约定**：`AGENTS.md` / 页面「复制 AI 约定」。每次新会话先贴，把"自由发挥"换成"先查图鉴、只用标准件、自检通过"。
 5. **皮肤求解也被断言**：`src/skin.js` 把 `data-m-solved` / `data-m-skin-ratio` 写在卡面上；自检第 17 条要求全部 ≥4.5:1，第 18 条要求令牌纪律；`npm run test:core` 在 Node 里扫 47 万+ 求解不变量（含 3,448 条抬升样例）；smoke 注入过「标成未达标」的卡面验证 `skin-contrast` 会红。
 
@@ -189,7 +190,7 @@ B + slotAlpha(alpha, 槽偏移) + auto + light → solveGlass → { F, G, C, alp
 
 ## 7. v0 边界（如实说）
 
-- **反馈与状态件（v0.3.0，M3 第一批）**：已补 `.m-alert`（inline / banner，4 tone，自动 role 与图标，可关）、`.m-empty`（4 kind，三件套断言）、`.m-skeleton`（4 shape + 可选宽度，自动 aria-hidden，外层 aria-busy + `.m-sr-only` 文案）、`.m-error`（原因 + 出路，`data-m-retry` → `m-retry`）、`.m-save` 四态（`setSaveState` + rev 竞态保护 + `m-save-retry`）、轻确认气泡 `[data-m-popover]`（Zag popover 1.49.4）、错误 toast 重试标准写法、字段 aria 自动关联、`aria-disabled` 禁用原因规范。**仍缺（M3 第二、三批）**：组件状态实验室（切内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功）、故障注入最小版、`COMPONENT-CONTRACT.md`（状态矩阵 + API 表 + 反馈选择表）、tabs 方向键断言、浮层求解（dialog / menu / select / tooltip / toast / popover 仍走静态令牌）与真实像素对账；`.m-save` 的 rev 与时间只在内存，不落盘；`.m-alert` 关闭只置 `hidden`，由应用决定是否记住；气泡不 portal、箭头是纯色（无描边）；`ErrorBoundary` 组件层 = `.m-error` 占位 + 重试，运行时全局捕获归 M4 壳层。
+- **反馈与状态件（v0.3.0 + v0.3.1，M3 第一、二批）**：第一批（v0.3.0）：`.m-alert`（inline / banner，4 tone，自动 role 与图标，可关）、`.m-empty`（4 kind，三件套断言）、`.m-skeleton`（4 shape + 可选宽度，自动 aria-hidden，外层 aria-busy + `.m-sr-only` 文案）、`.m-error`（原因 + 出路，`data-m-retry` → `m-retry`）、`.m-save` 四态（`setSaveState` + rev 竞态保护 + `m-save-retry`）、轻确认气泡 `[data-m-popover]`（Zag popover 1.49.4）、错误 toast 重试标准写法、字段 aria 自动关联、`aria-disabled` 禁用原因规范。第二批（v0.3.1）：图鉴「07 状态实验室」（8 个切页：内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界，每页标适用 / 不适用 + 理由，标签页可用 ←/→/Home/End 切）；保存四态 playground；4 个故障注入开关（下一次保存失败 / 字段异步校验失败 / 慢网 1.2s / 静音期间连发 5 条，只影响本页演示、刷新复位）；ErrorBoundary 组件层演示（`.m-error` 占位 + 重试重建小部件）；`docs/COMPONENT-CONTRACT.md`（六族状态矩阵 + API 表 + 反馈选择表）。**仍缺（M3 第三批）**：浮层求解（dialog / menu / select / tooltip / toast / popover 仍走静态令牌）与真实像素对比度对账；`.m-save` 的 rev 与时间只在内存不落盘；`.m-alert` 关闭只置 `hidden`；气泡不 portal、箭头纯色；`ErrorBoundary` 的运行时全局捕获（`window.onerror` / `unhandledrejection`）归 M4 壳层；批量结果面板、离线状态条、全局结果页归 M4 / M5。
 - **通知（v0.1.2）**：AntD 式溢出——最多同时 3 行逐行堆叠（新卡贴右下角、旧卡上移），第 4 张起顶掉最早一张、不排队；被顶掉 / 静音期间 / 错误级通知进入「通知历史」并标「待销项」（顶栏「通知历史」徽标显示数量），可在历史弹窗里单条销项（可反悔）、全部销项、清空已销项。另有 2.6–5.2 秒自动消失（上限 12 秒）、同文案合并、悬停/聚焦暂停、action 撤销、静音 60 秒汇总；通知历史只在本次会话内存里（≤60 条，不落盘）。
 - **M2 求解首版的范围（v0.2.2）**：只解页面上的玻璃卡面 `.m-card`；**浮层（dialog / menu / select / tooltip / toast / popover）仍走静态令牌，尚未求解**（M3 第三批接：弹窗背板是面纱合成色、浮层在卡片之上时采样要另算）。
 - **壁纸边界**：导入的壁纸只在本次会话内存（刷新回默认渐变）；只接受 `image/*` 且 ≤24 MB；取色是整图色调均值（不做分区取色——分区在皮肤驱动的每卡采样里）；自适应面纱只调 `--m-scrim-pct`，不改色板；`createSkin({ canvas })` 在别的项目复用时，需要同样把壁纸画进传入的 canvas，并在换图后调用 `skin.solve()`。
@@ -209,7 +210,7 @@ B + slotAlpha(alpha, 槽偏移) + auto + light → solveGlass → { F, G, C, alp
 ```bash
 npm run build       # 生成 tokens.css + 颜色/令牌扫描 + 打包 kit.bundle.js 与 monet-kit.js
 npm run test:core   # Node：core.js 求解不变量扫描（47 万+ 断言）
-npm run check       # build + test:core + test/smoke.js（无头 Chrome/Edge，73 项断言；CHROME_PATH 可指定浏览器）
+npm run check       # build + test:core + test/smoke.js（无头 Chrome/Edge，90 项断言；CHROME_PATH 可指定浏览器）
 npm run shots     # 巡检截图到 shots/
 node test/smoke.js --shots   # 断言同时把关键状态截到 shots/0x-*.png
 ```
@@ -222,4 +223,4 @@ node test/smoke.js --shots   # 断言同时把关键状态截到 shots/0x-*.png
 
 ## 10. 进度与路线（v0.0.4）
 
-对照《前端交互动作 · 数据类型 · 组件映射 v0.0.4》的逐项状态（已做/部分/未做/N/A+理由）、通知生命周期与 §4 的对应、以及 M2–M5 里程碑，见 `docs/PROGRESS-v0.0.4.md`；M3 缺件规格与批次见 `docs/M3-GAPS.md`。现状：M1 标准件与通知生命周期已完成；M2 皮肤驱动首版完成（可见 `.m-card` 求解 + 求解报告 + 令牌纪律/44px 热区 + 自定义壁纸/自适应面纱/滚动条跟随主题）；**M3 第一批（v0.3.0）已落地**：`.m-alert` / `.m-empty` / `.m-skeleton` / `.m-error` / `.m-save` 四态 / `[data-m-popover]` 轻确认 / 错误 toast 重试 / 字段 aria / 禁用原因（18 样例 · 24 断言 · 73 smoke）；M3 剩余：状态实验室 + 故障注入 + `COMPONENT-CONTRACT.md` + tabs 方向键断言（第二批）与浮层求解 + 真实像素对账（第三批）；M4 并入 `monet-glass-shell` 做壳层。
+对照《前端交互动作 · 数据类型 · 组件映射 v0.0.4》的逐项状态（已做/部分/未做/N/A+理由）、通知生命周期与 §4 的对应、以及 M2–M5 里程碑，见 `docs/PROGRESS-v0.0.4.md`；M3 缺件规格与批次见 `docs/M3-GAPS.md`，状态适用 / API / 反馈选择契约见 `docs/COMPONENT-CONTRACT.md`。现状：M1 标准件与通知生命周期完成；M2 皮肤驱动首版完成（可见 `.m-card` 求解 + 求解报告 + 令牌纪律/44px 热区 + 自定义壁纸/自适应面纱/滚动条跟随主题）；**M3 第一、二批（v0.3.0 / v0.3.1）已落地**：`.m-alert` / `.m-empty` / `.m-skeleton` / `.m-error` / `.m-save` 四态 / `[data-m-popover]` 轻确认 / 错误 toast 重试 / 字段 aria / 禁用原因 + 07 状态实验室（8 切页 + 4 故障开关 + 保存 playground）+ `COMPONENT-CONTRACT.md` + tabs 键盘断言（18 样例 · 25 断言 · 90 smoke）；M3 剩余第三批：浮层求解 + 真实像素对账；M4 并入 `monet-glass-shell` 做壳层。

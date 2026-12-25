@@ -2,7 +2,7 @@
 
 > 基线文档：`C:/Users/x2891/WorkBuddy/2026-12-19-12-56-53/前端交互动作-数据类型-组件映射-v0.0.4.md`（515 行；下称 v0.0.4）
 > 相关：`monet-glass-shell/docs/REQ-ALIGNMENT-v0.0.4.md`（壳项目对同一文档的 R1–R16 取舍）
-> 当前版本：Monet UI Kit **v0.3.0**（2026-12-25；M3 第一批已完成，第二批状态实验室 / 第三批浮层求解待做）
+> 当前版本：Monet UI Kit **v0.3.1**（2026-12-26；M3 第一、二批已完成，第三批浮层求解 + 像素对账待做）
 > 原则（沿用 v0.0.4 自己写的）：**完整性 ≠ 每项都实现；每项必须「已实现 + 证据」或「N/A + 理由」**。不做假状态、不凑清单。
 
 图例：✅ 已做到（带证据） · ◐ 部分 · ○ 未开始 · — N/A（写理由）
@@ -18,9 +18,10 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | 标准件（18 张样例 + 卡面样式） | ✅ 按钮 / 图标按钮 / 卡面 `.m-card` / 徽标 / 输入框 / 开关 / 滑杆 / 选择器 / 标签页 / 下拉菜单 / 工具提示 / 确认对话框 / 通知 `MonetKit.toast` / 行内提示与横幅 `.m-alert` / 空态 `.m-empty` / 骨架屏 `.m-skeleton` / 错误块 `.m-error` / 保存四态 `.m-save` / 轻确认气泡 `[data-m-popover]` |
 | 主题运行时 | ✅ 种子 + 风格 + 明暗 + 对比度 → 49 个 `--md-sys-color-*`；alpha / blur / radius 材质变量；壁纸取色；风格/明暗可切 |
 | 行为与无障碍内核 | ✅ 7 类交给 Zag（dialog / menu / select / tabs / tooltip / toast / popover）；原生控件零 JS 或极少增强；统一 focus-visible；reduced-motion；alert / 状态块 / 字段 aria / 保存四态由 Kit 水合（role、图标、aria-describedby / aria-invalid、role=status live region） |
-| 标准强制手段 | ✅ 图鉴 18 张样例 + `snippets.js` 唯一真源 + 24 条契约自检（含 7 种注入反例）+ `AGENTS.md` + 73 项无头回归 + 472,593 条 core 不变量 |
+| 标准强制手段 | ✅ 图鉴 18 张样例 + `snippets.js` 唯一真源 + 25 条契约自检（含 9 种注入反例）+ `AGENTS.md` + 90 项无头回归 + 472,593 条 core 不变量 |
 | 反馈生命周期（v0.1.2 定稿） | ✅ 通知默认 2.6–5.2 秒自动消失、上限 12 秒、同文案合并、最多 3 行逐行堆叠；第 4 张起顶掉最早一张（AntD 式，不排队）；悬停/聚焦暂停、action 撤销、静音 60 秒并汇总；被顶掉 / 静音期间 / 错误级进「通知历史」待销项（可单条 / 全部销项、清空已销项） |
 | 反馈与状态件（M3 第一批，v0.3.0） | ✅ `.m-alert`（inline / banner，4 tone，自动 role + 图标，可关 `m-dismiss`）· `.m-empty`（4 kind，三件套）· `.m-skeleton`（4 shape，自动 aria-hidden，外层 aria-busy + `.m-sr-only`）· `.m-error`（原因 + 出路，`data-m-retry` → `m-retry`）· `.m-save` 四态（`setSaveState` + rev 竞态 + `m-save-retry`）· 轻确认气泡 `[data-m-popover]`（Zag popover 1.49.4）· 错误 toast 重试标准写法 · 字段 aria 自动关联 · `aria-disabled` 禁用原因规范 |
+| 状态实验室与契约表（M3 第二批，v0.3.1） | ✅ 图鉴 07 状态实验室：8 个状态切页（内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界）+ 每页适用说明 + 保存四态 playground + 4 个故障注入开关；`docs/COMPONENT-CONTRACT.md`（六族矩阵 + API 表 + 反馈选择表）；自检 `state-lab` |
 | 逐控件对比度求解（M2） | ◐ **首版已接入**：可见 `.m-card` 玻璃面由皮肤驱动采样→合成→求解→写回（`--m-skin-bg` + 局部 role 覆盖）；浮层（dialog / menu / select / toast / tooltip / popover）仍走静态令牌，未求解 → M3 第三批 |
 | 皮肤驱动（v0.2.0） | ✅ `core.js` 零 DOM 求解（472,593 断言）+ `skin.js` 采样/写回 + 自动抬升开关 + 求解报告弹窗；hover 染色改「远离文字」方向（对比度只升不降）；卡面消费 `--m-skin-bg/--m-skin-border` |
 | 壁纸与可读性收尾（v0.2.1） | ✅ 换壁纸 / 恢复默认（导入自动取色 + 按平均亮度自适应面纱 `--m-scrim-pct` ≤86% + 求解重算；拖入页面亦可）；滚动条改 `--m-scrollbar-thumb` 跟随日 / 夜；README 补充 alpha / blur 说明 |
@@ -32,15 +33,15 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | 条目 | 判定 | 证据 / 缺口 / 理由 |
 |---|---|---|
 | S1-2 动作可逆性登记 | ◐ | 承接件已有：可撤销 Toast（`action: { label, onClick }`，6 秒窗口）+ 确认对话框（`data-m-dialog-confirm`）；缺「每个业务动作标注可撤销/可补偿/不可逆」的登记表（属壳层数据/动作设计） |
-| S1-3 状态适用性矩阵 | ◐ | README 标准件表 + 每张样例的规则已列变体/尺寸/状态；缺按 v0.0.4 三组状态轴逐族写「适用 / 不适用 + 理由」的契约表 → 放进 M3 的 `COMPONENT-CONTRACT.md` |
+| S1-3 状态适用性矩阵 | ✅ | v0.3.1：`docs/COMPONENT-CONTRACT.md` §1 按 v0.0.4 §3.4 六族逐项写「适用 / 不适用 + 理由 + Kit 落点 / 未做归属」；图鉴 07 状态实验室是活样本（每切页标适用 / 不适用） |
 | S1-4 权限与禁用可达性 | ◐ / — | 禁用有样式 + `disabled` + `aria-busy`；禁用「原因」未强制（title/邻近说明）→ 加断言；权限/只读分级在单用户本地 — N/A |
-| S1-5 反馈与任务边界 | ◐ | 通知已按「不阻断、有生命周期、可暂屏蔽」实现；错误色 + 图标 + 角色不止靠颜色；v0.3.0 起页面内落点补齐（`.m-alert` 行内 / 横幅、`.m-error` 区块错误、`.m-empty` 空态、`.m-save` 保存四态；error toast 必须带 action 或指路）；仍缺：按「风险 × 范围 × 阻断性」选 Toast / Popover / Banner / Alert / Error / Dialog 的**组件选择表** → 放进 M3 第二批 `COMPONENT-CONTRACT.md`；任务中心 — N/A（当前全同步、无长任务） |
+| S1-5 反馈与任务边界 | ✅ / ◐ | 通知已按「不阻断、有生命周期、可暂屏蔽」实现；页面内落点补齐（`.m-alert` / `.m-error` / `.m-empty` / `.m-save`）；v0.3.1：`docs/COMPONENT-CONTRACT.md` §3 反馈选择表（风险 × 范围 × 阻断性 → Toast / Popover / Alert / Banner / Error / Empty / Dialog）+ §4 确认升级路径；任务中心 — N/A（当前全同步、无长任务） |
 | S1-6 URL 状态白名单 | ○ | 壳层（M4，对应壳项目 R9/Q40） |
 | S2-1 状态来源登记表 | ○ | 壳层（theme 状态现在纯内存，不落盘）；M4 随持久化一起做 owner/生命周期/清理 |
 | S2-2 空值与引用规范 | — | 组件层不持有业务数据；表单控件只透传原生 `value/disabled`；业务侧在壳层定 |
 | S2-3 稳定身份与选择不变量 | ◐ | select / menu / tabs 的 `value` 非空且唯一由契约自检断言；业务列表稳定 ID — 壳层 |
 | S2-4 Schema / 配置体系 | ○ | 壳层（theme state 的版本/迁移/导入导出）；M4 |
-| S2-5 组件 API 契约 | ◐ | `snippets.js`（唯一写法）+ README 标准件表 + 断言；v0.3.0 新件 API 已写入 README（`setSaveState` / `MonetKit.popover` / 各事件 detail）；仍缺正式 API 表（受控 / 非受控、禁用 / 只读语义汇总）→ M3 第二批 `COMPONENT-CONTRACT.md` |
+| S2-5 组件 API 契约 | ✅ | v0.3.1：`docs/COMPONENT-CONTRACT.md` §2 每标准件 API 表（模式受控 / 非受控 / 命令式、关键属性、事件 detail、禁用 / 只读语义）+ README 标准件表 + snippets 唯一写法 + 断言 |
 | S2-6 数据访问与错误契约 | — | 本仓库无数据访问；壳层网络/存储错误模型另立 |
 | S2-7 设计令牌与组合 | ✅ / ◐ | 颜色 49 角色、材质、字号阶、间距阶、z-index、speed/ease 全部令牌化：`kit.css` 原始字号 0、数字 z-index 0（构建扫描 + 自检第 18 条强制），padding/margin/gap 间距令牌 37 处（kit）+ 65 处（page）；缺密度与完整动效阶 → 后续 |
 | S2-8 流式事件协议 | — | 非流式模板 |
@@ -50,13 +51,13 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | S3-4 数据安全清单 | ◐ | 代码块/示例文本统一 `esc()` 转义（XSS）；无富文本/CSV/上传，其余 — N/A |
 | S3-5 统一任务中心 | — | 当前无长任务；`aria-live` 区域与 toast 生命周期为将来预留 |
 | S3-6 复杂组件等价路径 | — | 无 Canvas/图表类组件 |
-| S3-7 状态实验室 | ○ | 图鉴是静态样例，不能切「空/载/错/只读/异步校验/部分成功」→ M3 做组件状态实验室（R14 的组件版） |
-| S3-8 故障注入面板 | ○ | 未开始；M3 最小版：模拟 toast 失败、字段异步校验失败、静音期间计数溢出 |
+| S3-7 状态实验室 | ✅ | v0.3.1：图鉴 07 状态实验室（`.m-tabs` 8 切页：内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界）+ 保存四态 playground；smoke 覆盖切态与交互，自检 `state-lab` |
+| S3-8 故障注入面板 | ◐ | v0.3.1 最小版：4 个开关（下一次保存失败 / 字段异步校验失败 / 慢网 1.2s / 静音期间连发 5 条），只影响图鉴演示；smoke 每开关 1 条。完整版（403 / 409 / 429 / 离线 / 配额等）→ M5 按需 |
 | S3-9 自动化与性能证据 | ✅ / ◐ | build 颜色扫描（0/0）+ 令牌扫描（字号 0 / z-index 0 / coarse 1）+ 18 条自检（含注入坏按钮、注入未达标卡面的必失败反例）+ 53 项无头回归 + 472,593 条 core 不变量 + `file://` 实测 + 巡检截图（含 `s19-skin-report.png`、`s20-custom-wall.png`）；缺视觉回归对比与性能预算 |
 | S3-10 可观测与诊断 | ○ | 未开始（诊断 ID、复制脱敏状态）；M4 之后可选 |
-| R4 反馈套件 | ✅ / ◐ | ✅ Toast（生命周期 / 合并 / AntD 式顶替 / 暂停 / 静音 / 撤销 / error 重试方式）+ 通知历史与销项 + Confirm Dialog + **v0.3.0：`.m-alert`（inline + banner 合并）/ `.m-empty` / `.m-skeleton` / `.m-error`（带重试）/ `.m-save` 保存四态 / `[data-m-popover]` 轻确认**；仍缺（M3 第二批）：批量结果面板、离线 / 同步状态条、全局结果页（归壳），状态实验室内的部分成功场景 |
-| R5 状态块 | ✅ / ◐ | v0.3.0：Empty（`.m-empty`）/ Loading（`.m-skeleton`）/ Error（`.m-error` 带重试或替代出路）/ 禁用 + 原因（`aria-disabled="true"` + `aria-describedby`，`disabled-reason` 断言）已落地；ErrorBoundary：组件层 = `.m-error` 占位 + 重试回调，运行时全局捕获（`window.onerror` / `unhandledrejection`）归 M4 壳层 |
-| R6 焦点 / 键盘 / 读屏 | ◐ | Zag 组件键盘完整且断言覆盖（对话框 Esc + 焦点归还、选择器方向键、菜单方向键、工具提示键盘聚焦、**Popover Esc / 外部点击 / 焦点归还**）；`aria-live` 区域；**v0.3.0：field 的 `aria-invalid` / `aria-describedby` 自动关联已做**；仍缺：tabs 方向键断言（M3 第二批）、全页键盘走查（M5） |
+| R4 反馈套件 | ✅ / ◐ | ✅ Toast（生命周期 / 合并 / AntD 式顶替 / 暂停 / 静音 / 撤销 / error 重试方式）+ 通知历史与销项 + Confirm Dialog + v0.3.0：`.m-alert`（inline + banner）/ `.m-empty` / `.m-skeleton` / `.m-error`（带重试）/ `.m-save` 保存四态 / `[data-m-popover]` 轻确认；批量部分成功在状态实验室「部分成功」演示（v0.3.1）；仍缺：批量结果面板 / 离线同步状态条 / 全局结果页（归 M4–M5 壳层） |
+| R5 状态块 | ✅ / ◐ | v0.3.0：Empty（`.m-empty`）/ Loading（`.m-skeleton`）/ Error（`.m-error` 带重试或替代出路）/ 禁用 + 原因（`aria-disabled="true"` + `aria-describedby`，`disabled-reason` 断言）；ErrorBoundary：组件层已在状态实验室「崩溃边界」演示（`.m-error` 占位 + 重试重建小部件，v0.3.1），运行时全局捕获（`window.onerror` / `unhandledrejection`）归 M4 壳层 |
+| R6 焦点 / 键盘 / 读屏 | ◐ | Zag 组件键盘完整且断言覆盖（对话框 Esc + 焦点归还、选择器方向键、菜单方向键、工具提示键盘聚焦、Popover Esc / 外部点击 / 焦点归还、**tabs ←/→/Home/End + roving tabindex（v0.3.1）**）；`aria-live` 区域；field 的 `aria-invalid` / `aria-describedby` 自动关联（v0.3.0）；仍缺：全页键盘走查（M5）、读屏人工实测 |
 | R7 触控热区 ≥44px | ✅ / ◐ | `@media (pointer: coarse)` 下 `--m-touch-min: 44px`：按钮 / 图标按钮 / 标签 / 选项最小高、滑杆命中高与滑块、开关尺寸都放大；桌面精细指针仍 28–40px；真机触屏未实测 |
 | R8 设计令牌补齐 | ✅ / ◐ | 同 S2-7（字号 / 间距 / z-index 已强制；密度 / 动效阶待补） |
 | R9 URL 路由 / R10 跨标签 / R11 导入导出 / R12 i18n / R13 命令面板 / R15 撤销栈 | ○ / — | 壳层能力（M4 选做）；i18n 在自用中文模板里 — N/A；导入导出/跨标签为 B 层候选（对应壳项目 R9–R15） |
@@ -83,7 +84,7 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | 里程碑 | 内容（对应 v0.0.4 条目） | 完成判据（DoD） |
 |---|---|---|
 | **M2 · 让莫奈主题闭环**（v0.2.0 首版完成） | 皮肤驱动接口：标准件卡面写 `--m-skin-bg` + 局部 `--md-sys-color-*`；`core.js` 零 DOM；采样→合成→抬升；hover 状态层改「远离文字」染色；图鉴主题控制台切到求解器；S2-7/R7/R8 字号/间距/触控/层级令牌化 | 已达成：可见 `.m-card` 全部 ≥4.5:1（模型值）+ 报告/状态行；core 472,593 断言；浮动层求解、真实像素实测留 M3（见 §6） |
-| **M3 · 反馈与状态件补齐**（R4/R5/R6/S1-3/S1-5/S3-7，**第一批 v0.3.0 已完成**，第二、三批待做） | 第一批（✅）：Banner/InlineAlert `.m-alert`、Empty `.m-empty`、Skeleton `.m-skeleton`、ErrorBlock `.m-error`、保存四态 `.m-save`、Popover 轻确认、Toast error 重试 action、字段 `aria-*`、禁用原因；第二批（○）：状态实验室、故障注入最小版、`COMPONENT-CONTRACT.md`、tabs 方向键断言；第三批（○）：浮层求解 + 真实像素对账 | 第一批已达成：18 样例 · 24 自检（6 条新断言各有注入反例）· 73 项 smoke；第二 / 三批按 `docs/M3-GAPS.md` §3–§4 |
+| **M3 · 反馈与状态件补齐**（R4/R5/R6/S1-3/S1-5/S3-7，**第一、二批已完成**，第三批待做） | 第一批（✅ v0.3.0）：`.m-alert` / `.m-empty` / `.m-skeleton` / `.m-error` / `.m-save` 四态 / `[data-m-popover]` / error toast 重试 / 字段 aria / 禁用原因；第二批（✅ v0.3.1）：状态实验室（8 切页 + 保存 playground）、故障注入 4 开关、`COMPONENT-CONTRACT.md`、tabs 方向键断言、ErrorBoundary 组件层演示；第三批（○）：浮层求解 + 真实像素对账 | 前两批已达成：18 样例 · 25 自检（9 种注入反例）· 90 项 smoke；第三批按 `docs/M3-GAPS.md` §4 |
 | **M4 · 并入壳并做壳层**（S1-6/S2-1/S2-4/S3-1/S3-3/R9/R10/R15） | 并入 `monet-glass-shell` 替换手写控件与演示数据；URL 路由白名单、本地持久化 schema/迁移、外观调参撤销栈（Ctrl+Z）、命令面板 | 原壳 87 smoke + 5279 verify 迁移全绿；键盘完整走通主路径；撤销/恢复可测 |
 | **M5 · 可选增强**（R11/R12/R13/R14 完整版） | 导入预检/差异、i18n 字典、跨标签同步、完整故障注入面板 | 按需再定；不做则写 N/A + 理由 |
 
@@ -167,3 +168,15 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 - `src/lib.js`：暴露 `popover`、`setSaveState`；`src/kit.js` 版本记 0.3.0；`package.json` / `index.html`（统计 18 样例 · 24 断言 · 7 类 Zag）→ 0.3.0。
 - `test/smoke.js`：53 → **73 项**（+20：alert role/图标/关闭 m-dismiss、状态块结构、error m-retry、字段 aria 三态同步、aria-disabled 可聚焦 + 原因 + toast、保存四态静态 / 输入 / 保存中→已保存 / 失败→重试 / API rev 竞态与覆写、popover 打开（非模态 + 焦点 + 定位 + 箭头）/ Esc 归还焦点 / 外部点击 / 确认 m-confirm / 取消、错误 toast 重试、6 条新断言注入反例）；`test/shots.js` 增 5 张（s23–s27）。
 - 证据：`npm run check` 全绿（颜色 0/0；令牌扫描 0/0/coarse 1；core 472,593；smoke 73/73）；`file://` 直开 24/24、无 console 错误；截图 `shots/s23-alerts-dark.png`、`s24-save-error.png`、`s25-state-blocks.png`、`s26-popover-dark.png`、`s27-popover-light.png`。
+
+
+## 8. v0.3.1 补记（M3 第二批：状态实验室 + 契约表）
+
+- `src/gallery.js`：新增 `renderLab()` 渲染图鉴 07「状态实验室」（`.m-card.lab` + `.m-tabs` 8 切页：content / empty / loading / error / readonly / validating / partial / boundary；每页带 `.lab__note` 适用 / 不适用说明）；保存四态 playground（`data-save-demo`）；故障注入面板（`data-fault="save-fail|field-fail|slow|mute-flood"`）；交互：`labReload`（错 / 首次加载 → 载 → 内容）、`runAsyncCheck`（检查中 → 可用 / 已占用，seq 只认最后一次）、`crashBoundary` / `restoreBoundary`（边界内换 `.m-error` 再 `MonetKit.start(slot)` 水合）、`floodMuted`（静音 + 5 条，关开关解除并汇总）；`beginSave` 接入故障（下一次保存失败自动复位；慢网 1.2s → 保存 / 加载 / 校验延时 850/900 → 1200）。导航新增 07，AI 约定顺延 08。
+- `styles/page.css`：`.lab__*` 布局与列表 / 故障 / 说明样式（只用令牌；颜色字面量仍 0）；`styles/kit.css`：`.m-field` 只读态（`readonly` 虚线框 + 浅底、`cursor: default`，`:not(:disabled)` 限定）。
+- `src/audit.js`：24 → **25 条**：+`state-lab`（`[data-lab]` 存在；`[data-lab-tabs]` trigger / content ≥6 且成对、每页含「适用」的 `.lab__note`；`[data-fault]` ≥4 且各自在 label 内；保存 playground 有 `[data-save-demo] [data-m-save]`）。
+- `src/snippets.js`：AI 约定第 5 条补「状态的适用 / 不适用查 COMPONENT-CONTRACT.md；先到状态实验室切一遍」。
+- `index.html`：新增 `<section class="sec" id="sec-lab">`（图鉴 06 与 AI 约定 08 之间）；顶栏统计「18 个标准样例 · 25 项契约检查 · 8 个状态切页」；版本 0.3.1。
+- `docs/COMPONENT-CONTRACT.md`（新）：§1 六族状态适用性矩阵（命令 / 输入 / 内容容器 / 集合容器 / 文档编辑器 / Canvas，逐项适用 / 不适用 + 理由 + Kit 落点与未做归属）；§2 标准件 API 表（模式 / 关键属性 / 事件 detail / 禁用只读语义 + 事件与 API 约定）；§3 反馈选择表（场景 × 可逆性 × 范围 × 阻断 → 选它 / 生命周期）；§4 确认升级路径与只读 / 禁用语义；§5 维护约定。
+- `test/smoke.js`：73 → **90 项**（+17：实验室启动结构；空 / 载 / 错 / 错→重试→载→内容 / 只读 / 异步校验进行中与可用 / 部分成功 + 重试失败项 / 崩溃边界崩溃与恢复；4 个故障开关各 1；tabs ← → Home End + roving tabindex；`state-lab` 反例；空态 kind 断言纳入 first）。`test/shots.js` 增 `s28-lab-content` / `s29-lab-partial` / `s30-lab-faults`。
+- 证据：`npm run check` 全绿（颜色 0/0；令牌扫描 0/0/coarse 1；core 472,593；smoke 90/90）；自检 25/25；`kit.bundle.js` 约 431 KB、`monet-kit.js` 约 303 KB。

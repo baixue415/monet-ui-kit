@@ -840,7 +840,7 @@ function ensureDelegation() {
 }
 
 const api = {
-  version: '0.3.0',
+  version: '0.3.1',
   start(scope = document) {
     hydrateIcons(scope);
     hydrateAlerts(scope);

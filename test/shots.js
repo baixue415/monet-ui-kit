@@ -94,6 +94,15 @@ fs.mkdirSync(OUT, { recursive: true });
     await evalJS(`window.MonetKit.popover('[data-demo-id="popover"] [data-m-popover]').close(); window.__theme.set({ dark: true, seed: '#6750A4' }); 'ok'`);
     await sleep(250);
 
+    /* M3 第二批：状态实验室（内容态 / 部分成功态 / 故障注入 + 保存 playground） */
+    await scrollToSec('sec-lab');
+    await shot('s28-lab-content.png');
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="partial"]').click(); 'ok'`);
+    await shot('s29-lab-partial.png');
+    await evalJS(`(() => { document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="content"]').click(); const f = document.querySelector('[data-fault="save-fail"]'); f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-lab] [data-save-demo]').scrollIntoView({ block: 'center' }); return 'ok'; })()`);
+    await shot('s30-lab-faults.png');
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="save-fail"]'); f.checked = false; f.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="content"]').click(); return 'ok'; })()`);
+
     await scrollToSec('sec-nav');
     await shot('s09-tabs-toast-dark.png');
 

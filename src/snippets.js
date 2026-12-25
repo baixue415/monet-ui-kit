@@ -257,7 +257,7 @@ export const AI_CONTRACT = `你在本项目里做界面时，只允许使用 Mon
 2. 不写颜色字面量，不写圆角、阴影、字号；只用 var(--md-sys-color-*) 与 var(--m-*)。需要新的颜色语义时，先用已有角色或先改 Kit 再使用。
 3. 按钮必须有显式 type；只含图标的按钮必须有 aria-label；图标只写 <span class="m-icon" data-m-icon="名称"></span>，名称必须在 Kit 图标表里。
 4. 浮层（对话框 / 菜单 / 选择器 / 轻确认气泡 / 提示 / 通知）只用 Kit 的结构（data-m-dialog / data-m-menu / data-m-select / data-m-popover / data-m-tooltip / MonetKit.toast），不要手写定位、焦点陷阱、外部点击关闭。
-5. 图鉴里没有的控件或状态：停下来先说明需求，先在图鉴补标准样例并通过契约自检，再在业务里使用。
+5. 图鉴里没有的控件或状态：停下来先说明需求，先在图鉴补标准样例并通过契约自检，再在业务里使用。状态的适用 / 不适用与理由查 docs/COMPONENT-CONTRACT.md；空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界先在「状态实验室」里切一遍，确认适用再用。
 7. 反馈：成功/失败/可撤销结果只用 MonetKit.toast()（自带生命周期：默认 2.6–5.2 秒、上限 12 秒、同文案合并、最多同时 3 张，第 4 张起顶掉最早一张不排队、悬停/聚焦暂停）。被顶掉或静音期间的通知会进通知历史（MonetKit.toastHistory / 顶栏「通知历史」）可回看并销项；不要把 toast 当常驻日志堆屏——需要持续可见的问题写进页面内：行内提示 / 横幅用 .m-alert（inline 或 banner），区块错误用 .m-error，空态用 .m-empty，加载用 .m-skeleton；error 级 toast 必须带 action（重试 / 去处理）或在 description 里指向页面内的 .m-error / .m-alert；可撤销动作必须提供 action「撤销」；暂时免打扰用 MonetKit.muteToasts()，不要自己写第二套 toast。
 8. 玻璃表面一律用 .m-card（或带 data-skin-name 的玻璃容器）：皮肤驱动（MonetKitLib.createSkin）会写 data-m-solved、--m-skin-bg、--m-skin-border、--m-hover-tint 与局部 --md-sys-color-* 覆盖；禁止在已求解卡片上手写颜色/背景，也不要覆盖这些变量；hover/active 染色只用 var(--m-hover-tint, …)。
 9. 完成后在浏览器打开 index.html，点右上角「契约自检」必须全部通过；说明里列出用到的标准件。

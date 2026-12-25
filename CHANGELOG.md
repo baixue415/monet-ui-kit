@@ -1,7 +1,15 @@
 # 变更记录 · Monet UI Kit
 
 > 版本按里程碑推进，不按文件数量。每个版本的验收都以 `npm run check` 为准（构建扫描 + core 不变量 + 无头 smoke + 页面内「契约自检」）。
-> 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`。
+> 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`，组件契约见 `docs/COMPONENT-CONTRACT.md`。
+
+## v0.3.1 · 2026-12-26（M3 第二批：状态实验室 + 契约表）
+- **状态实验室（图鉴 07）**：`.m-tabs` 切 8 个状态——内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 / 崩溃边界；每页写明「适用 / 不适用 + 理由」。点「首次加载」或「错」里的「重试」→ 切到「载」→ 约 0.9 秒后回「内容」；「异步校验」进入即开始检查（转圈、live 播报、结果只认最后一次）；「只读」用原生 `readonly` + `.m-alert[info]`；「部分成功」给失败清单 + 只重试失败项；「崩溃边界」演示 ErrorBoundary 组件层（`.m-error` 占位 + 重试重建小部件，`MonetKit.start(slot)` 重新水合）。新增 `.m-field` 只读态样式（`readonly` 虚线框 + 浅底，可聚焦可复制）。
+- **保存四态 playground + 故障注入 4 开关**：「下一次保存失败」（触发后自动复位）/「字段异步校验失败」/「慢网 1.2s」（保存、加载、校验延时都到 1.2s）/「静音期间连发 5 条」（开 = 静音并连发 5 条；关 = 解除静音并汇总）；只影响本页演示，刷新复位；顶栏静音按钮与开关双向同步。
+- **`docs/COMPONENT-CONTRACT.md`**：六族状态适用性矩阵（适用 / 不适用 + 理由 + Kit 落点 / 未做归属）、标准件 API 表（模式 / 关键属性 / 事件 detail / 禁用只读语义）、反馈选择表（风险 × 范围 × 阻断性 → Toast / Popover / Alert / Banner / Error / Empty / Dialog）、确认升级路径与只读 / 禁用语义。
+- **契约自检 24 → 25 条**：+`state-lab`（≥6 个状态切页成对且各有「适用」说明 · 4 个故障开关有名称 · 保存 playground 就位）；smoke 注入反例证实会红。
+- **smoke 73 → 90 项**：状态实验室 8 切页与交互（空 / 载 / 错→重试→载→内容 / 只读 / 异步校验可用与失败 / 部分成功 / 崩溃边界崩溃与恢复）、4 个故障开关各 1 条、tabs 键盘（← → Home End + roving tabindex）、`state-lab` 反例。
+- 验收：smoke **90/90**；core 472,593；自检 **25/25**（含 `file://` 直开）；颜色扫描 0/0；令牌扫描 0/0/coarse 1；新截图 `s28-lab-content.png` / `s29-lab-partial.png` / `s30-lab-faults.png`。
 
 ## v0.3.0 · 2026-12-25（M3 第一批：反馈与状态件）
 - **行内提示 / 横幅 `.m-alert`**：`data-layout="inline|banner"`、`data-tone="info|success|warning|error"`；warning / error 自动 `role="alert"`，其余 `role="status"`；图标按 tone 自动注入（info / circle-check / alert / circle-x）；`data-m-alert-close` 点击隐藏并冒泡 `m-dismiss`。InlineAlert 与 Banner 共用一个类。

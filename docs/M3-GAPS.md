@@ -1,8 +1,8 @@
-# M3 缺件清单（已确认 · 第一批 A1–A9 已于 v0.3.0 完成 · B/C 批待做）
+# M3 缺件清单（已确认 · 第一批 v0.3.0、第二批 v0.3.1 已完成 · 第三批 C1–C2 待做）
 
 > 范围：只列本仓库（组件层）缺的标准件与能力。壳层（路由 / 持久化 / 撤销栈 / 命令面板 / App Shell）归 M4，不在本表。
 > 依据：`docs/PROGRESS-v0.0.4.md` §4 的 M3 行与逐项表（R4 / R5 / R6 / S1-3 / S1-5 / S2-5 / S3-7 / S3-8 / 逐控件求解）；基线文档 §3.4、§4、§6.1。
-> 状态：**已确认（2026-12-25）；第一批 A1–A9 已落地（v0.3.0：18 样例 / 24 自检 / 73 smoke）**。第二批（B1–B5）与第三批（C1–C2）按 §3 / §4 继续。
+> 状态：**已确认（2026-12-25）；第一批 A1–A9（v0.3.0）与第二批 B1–B5（v0.3.1）已落地（18 样例 / 25 自检 / 90 smoke）**。第三批（C1–C2）按 §4 继续。
 > 确认的默认决定：D1 Alert 合并为一个 `.m-alert[data-layout]` · D2 已保存常驻时间线 · D3 加 `@zag-js/popover@1.49.4` · D4 禁用原因用 `aria-disabled="true"` + `aria-describedby`。
 
 ## 0. 现状（v0.2.2，不重复列）
@@ -26,11 +26,11 @@
 | A7 | Toast error 重试 action | 能力已有（action / duration），缺标准写法、样例按钮与硬规则 | 一 ✅ |
 | A8 | 字段 aria 自动关联 | 未把 helper 与 input 用 `aria-describedby` 串起来，`data-invalid` 不写 `aria-invalid` | 一 ✅ |
 | A9 | 禁用 + 可达原因 | `disabled` 不可聚焦，原因无规范、无断言（R5 / S1-4 遗留） | 一 ✅ |
-| B1 | 组件状态实验室 | 图鉴只有静态样例，不能切 内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 | 二 |
-| B2 | 故障注入最小版 | 不能一键模拟失败 / 慢网 / 静音溢出 | 二 |
-| B3 | `COMPONENT-CONTRACT.md` | 缺状态适用性矩阵（适用 / 不适用 + 理由）、API 表、反馈选择表 | 二 |
-| B4 | tabs 方向键断言 | tabs 走 Zag 键盘，但 smoke 没有方向键 / Home / End 断言 | 二 |
-| B5 | ErrorBoundary | 组件层用 A4 `.m-error` 占位 + 重试；运行时全局捕获归壳层 M4 | 二 / M4 |
+| B1 | 组件状态实验室 | 图鉴只有静态样例，不能切 内容 / 空 / 载 / 错 / 只读 / 异步校验 / 部分成功 | 二 ✅ |
+| B2 | 故障注入最小版 | 不能一键模拟失败 / 慢网 / 静音溢出 | 二 ✅ |
+| B3 | `COMPONENT-CONTRACT.md` | 缺状态适用性矩阵（适用 / 不适用 + 理由）、API 表、反馈选择表 | 二 ✅ |
+| B4 | tabs 方向键断言 | tabs 走 Zag 键盘，但 smoke 没有方向键 / Home / End 断言 | 二 ✅ |
+| B5 | ErrorBoundary | 组件层用 A4 `.m-error` 占位 + 重试；运行时全局捕获归壳层 M4 | 二 ✅ / M4 |
 | C1 | 浮层求解 | dialog / menu / select / tooltip / toast / popover 仍走静态令牌，未进皮肤驱动 | 三 |
 | C2 | 真实像素对账 | ratio 是均值模型值；缺截图取色的实测对账 | 三 |
 
@@ -125,7 +125,7 @@
 | 行为 | `aria-disabled="true"` 不拦截点击，由应用在点击时说明原因（样例：点「发布」toast 提示「先补全 2 个必填项」） |
 | 断言 | `disabled-reason`：所有 `[aria-disabled="true"]` 的 `.m-btn` / `.m-icon-btn` 都有可达原因（`aria-describedby` 指向存在且非空的文本，或非空 `title`）；样例里至少 1 个 |
 
-## 3. 第二批（B1–B5，M3 收口）
+## 3. 第二批（B1–B5，M3 收口）· ✅ v0.3.1 已完成
 
 | 编号 | 内容 | 验收 |
 |---|---|---|
@@ -174,4 +174,5 @@
 - 自检 18 → 24：`alert-a11y` / `state-blocks` / `save-states` / `field-aria` / `popover-structure` / `disabled-reason`；每条都在 smoke 里注入过反例，证实会红。
 - smoke 53 → 约 80：Popover Esc / 外部点击 / 焦点归还；四态流转、旧 rev 丢弃、重试事件；alert role 与图标；Empty / Error / Skeleton 结构；字段 aria 同步；error toast 重试；禁用原因。
 - `npm run check` 全绿；kit.css 维持 0 颜色字面量 / 0 原始 px 字号 / 0 数字 z-index；图标 17 → 21（inbox / lock / circle-check / circle-x）；依赖 +`@zag-js/popover@1.49.4`。
+- 第二批补记（v0.3.1）：图鉴新增「07 状态实验室」（8 切页，含崩溃边界）与保存 playground + 4 故障开关；导航 AI 约定顺延 08；自检 24 → 25（+ `state-lab`）；smoke 73 → 90；截图 `s28-lab-content.png` / `s29-lab-partial.png` / `s30-lab-faults.png`；契约文档见 `docs/COMPONENT-CONTRACT.md`。
 - README、AGENTS、CHANGELOG、PROGRESS 四份同步；`file://` 直开自检 24/24。

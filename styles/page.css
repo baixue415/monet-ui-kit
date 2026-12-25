@@ -228,6 +228,63 @@ p code, li code, .console__meta code {
 .popover-demo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--m-space-3); width: 100%; min-height: 150px; }
 .popover-demo > .m-popover { margin-top: var(--m-space-6); }
 
+/* ---------- 状态实验室（07） ---------- */
+.lab { padding: var(--m-space-4-5) var(--m-space-4-5) var(--m-space-5); }
+.lab__tabs { min-width: 0; }
+.lab__panel { min-height: 232px; display: flex; flex-direction: column; gap: var(--m-space-3); }
+.lab__state { display: flex; flex-direction: column; gap: var(--m-space-3); }
+.lab__mock {
+  display: flex; flex-direction: column; gap: var(--m-space-2-5); padding: var(--m-space-4);
+  border-radius: var(--m-r-md);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 44%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 38%, transparent);
+}
+.lab__mock-head { display: flex; align-items: center; gap: var(--m-space-2); font-size: var(--m-fs-md); }
+.lab__spacer { flex: 1; }
+.lab__row { display: flex; align-items: center; gap: var(--m-space-2-5); padding: var(--m-space-2) 0; }
+.lab__row + .lab__row { border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 32%, transparent); }
+.lab__avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 30px; height: 30px; border-radius: var(--m-r-full);
+  font-size: var(--m-fs-sm); font-weight: 500;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+}
+.lab__meta { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.lab__meta b { font-size: var(--m-fs-md); font-weight: 500; }
+.lab__meta span { font-size: var(--m-fs-xs); color: var(--md-sys-color-on-surface-variant); }
+.lab__note { margin: 0; font-size: var(--m-fs-xs); line-height: 1.65; color: var(--md-sys-color-on-surface-variant); }
+.lab__note b { font-weight: 500; color: var(--md-sys-color-on-surface); }
+.lab__grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--m-space-4);
+  margin-top: var(--m-space-4); padding-top: var(--m-space-4);
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 36%, transparent);
+}
+.lab__block { display: flex; flex-direction: column; gap: var(--m-space-2-5); min-width: 0; }
+.lab__title { margin: 0; font-size: var(--m-fs-lg); font-weight: 500; }
+.lab__desc { margin: 0; font-size: var(--m-fs-xs); line-height: 1.65; color: var(--md-sys-color-on-surface-variant); }
+.lab__faults { display: flex; flex-direction: column; gap: var(--m-space-2-5); }
+.lab__list { display: flex; flex-direction: column; gap: var(--m-space-2); margin: 0; padding: 0; list-style: none; }
+.lab__list-row {
+  display: flex; align-items: flex-start; gap: var(--m-space-2-5);
+  padding: var(--m-space-2-5) var(--m-space-3); border-radius: var(--m-r-sm);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 30%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-error-container) 16%, transparent);
+}
+.lab__list-main { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: var(--m-space-0-5); }
+.lab__list-main b { font-size: var(--m-fs-md); font-weight: 500; }
+.lab__list-main span { font-size: var(--m-fs-xs); line-height: 1.5; color: var(--md-sys-color-on-surface-variant); }
+.lab__row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--m-space-2); }
+.lab__hint { font-size: var(--m-fs-xs); color: var(--md-sys-color-on-surface-variant); }
+.lab__spinner {
+  flex: none; width: 14px; height: 14px; border-radius: var(--m-r-full);
+  border: 2px solid color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+  border-top-color: var(--md-sys-color-primary); animation: m-spin 0.7s linear infinite;
+}
+.lab__check-row { display: flex; align-items: center; gap: var(--m-space-2); }
+@media (prefers-reduced-motion: reduce) {
+  .lab__spinner { animation: none; }
+}
+
 /* ---------- 对话框内部展示件 ---------- */
 .m-dialog[data-size="wide"] [data-part="content"] { width: min(560px, 100%); }
 .m-dialog[data-size="xwide"] [data-part="content"] { width: min(720px, 100%); }

@@ -242,6 +242,11 @@
 .m-field[data-invalid] .m-field__helper { color: var(--md-sys-color-error); }
 .m-field:has(.m-field__input:disabled) { opacity: 0.5; }
 .m-field__input:disabled { cursor: not-allowed; }
+.m-field:has(.m-field__input:readonly:not(:disabled)) .m-field__box {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 38%, transparent);
+  border-style: dashed;
+}
+.m-field__input:readonly { cursor: default; }
 
 /* ---------- 开关（原生 checkbox + role=switch） ---------- */
 .m-switch {

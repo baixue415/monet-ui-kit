@@ -371,7 +371,7 @@ function check(name, cond, detail = '') {
     await evalJS(`document.getElementById('btnAudit').click()`);
     await wait(350);
     const auditPanel = await evalJS(`(() => { const d = document.getElementById('dlg-audit'); return { open: d.dataset.state === 'open', summary: d.querySelector('[data-audit-summary]').textContent.replace(/\\s+/g, ' ').trim(), items: d.querySelectorAll('.audit__item').length, failed: d.querySelectorAll('.audit__item[data-pass="false"]').length }; })()`);
-    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 24 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
+    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 25 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
     if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/07-audit.png'));
     await pressKey('Escape', 'Escape', 27);
     await wait(250);
@@ -426,7 +426,7 @@ function check(name, cond, detail = '') {
         retry: err.querySelector('[data-m-retry]') ? err.querySelector('[data-m-retry]').textContent.trim() : '',
       };
     })()`);
-    check('状态块：空态成对 kind（inbox / lock）+ CTA；骨架屏全部 aria-hidden 且在 aria-busy 容器内并带 .m-sr-only 文案；错误块 role=alert + labelledby', blocks.emptyKinds === 'forbidden,no-result' && blocks.icons === 'inbox|true,lock|true' && blocks.cta === true && blocks.skels >= 7 && blocks.skelHidden === true && blocks.skelBusy === true && blocks.srText.includes('正在加载') && blocks.errRole === 'alert' && blocks.errLabelled === true && blocks.errIcon === 'alert|true' && blocks.retry === '重试', JSON.stringify(blocks));
+    check('状态块：空态成对 kind（inbox / lock）+ CTA；骨架屏全部 aria-hidden 且在 aria-busy 容器内并带 .m-sr-only 文案；错误块 role=alert + labelledby', blocks.emptyKinds === 'first,forbidden,no-result' && blocks.icons === 'inbox|true,lock|true' && blocks.cta === true && blocks.skels >= 7 && blocks.skelHidden === true && blocks.skelBusy === true && blocks.srText.includes('正在加载') && blocks.errRole === 'alert' && blocks.errLabelled === true && blocks.errIcon === 'alert|true' && blocks.retry === '重试', JSON.stringify(blocks));
 
     await evalJS(`(() => { document.addEventListener('m-retry', e => { window.__m3.retry = e.detail; }); document.querySelector('.m-error [data-m-retry]').click(); })()`);
     await wait(160);
@@ -618,6 +618,208 @@ function check(name, cond, detail = '') {
       return out;
     })()`);
     check('M3 新断言能抓错：注入 6 种坏样本分别触发 alert-a11y / state-blocks / save-states / field-aria / popover-structure / disabled-reason，恢复后全绿', m3Neg.alert && m3Neg.stateBlocks && m3Neg.saveStates && m3Neg.fieldAria && m3Neg.popover && m3Neg.disabled && m3Neg.after === 0, JSON.stringify(m3Neg));
+
+    /* ---------- M3 第二批：状态实验室（B1 / B5） ---------- */
+    await evalJS(`document.getElementById('sec-lab').scrollIntoView({ block: 'start' }); 'ok'`);
+    await wait(280);
+    const labBoot = await evalJS(`(() => {
+      const lab = document.querySelector('[data-lab]');
+      const trigs = [...lab.querySelectorAll('[data-lab-tabs] [data-part="trigger"]')];
+      const panels = [...lab.querySelectorAll('[data-lab-tabs] [data-part="content"]')];
+      const visible = panels.filter(p => !p.hidden).map(p => p.dataset.value);
+      const notes = panels.every(p => { const t = p.querySelector('.lab__note')?.textContent || ''; return t.includes('适用') && t.includes('不适用'); });
+      return { n: trigs.length, values: trigs.map(t => t.dataset.value).join(','), visible, notes, savePlay: !!lab.querySelector('[data-save-demo] [data-m-save]'), faults: lab.querySelectorAll('[data-fault]').length };
+    })()`);
+    check('状态实验室：8 个状态切页（含崩溃边界）+ 每页都有适用 / 不适用说明；保存 playground 与 4 个故障开关就位', labBoot.n === 8 && labBoot.values === 'content,empty,loading,error,readonly,validating,partial,boundary' && labBoot.visible.join(',') === 'content' && labBoot.notes === true && labBoot.savePlay === true && labBoot.faults === 4, JSON.stringify(labBoot));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="empty"]').click()`);
+    await wait(220);
+    const labEmpty = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="empty"]');
+      const e = p.querySelector('.m-empty');
+      return { sel: document.querySelector('[data-lab-tabs] [data-part="trigger"][aria-selected="true"]').dataset.value, hidden: p.hidden, kind: e && e.dataset.kind, icon: e && e.querySelector('.m-empty__icon')?.dataset.mIcon, cta: e ? e.querySelector('.m-empty__actions .m-btn')?.textContent.trim() : '' };
+    })()`);
+    check('实验室切「空」：选中空切页、面板可见，渲染 .m-empty（first · inbox 图标 · 邀请成员 CTA）', labEmpty.sel === 'empty' && labEmpty.hidden === false && labEmpty.kind === 'first' && labEmpty.icon === 'inbox' && labEmpty.cta.includes('邀请成员'), JSON.stringify(labEmpty));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="loading"]').click()`);
+    await wait(220);
+    const labLoading = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="loading"]');
+      const slot = p.querySelector('[aria-busy="true"]');
+      const sk = [...p.querySelectorAll('.m-skeleton')];
+      return { hidden: p.hidden, busy: !!slot, skels: sk.length, hiddenOk: sk.every(s => s.getAttribute('aria-hidden') === 'true'), sr: slot ? (slot.querySelector('.m-sr-only')?.textContent || '') : '' };
+    })()`);
+    check('实验室切「载」：9 块骨架屏在 aria-busy 容器内、块级 aria-hidden、带 .m-sr-only 文案', labLoading.hidden === false && labLoading.busy === true && labLoading.skels === 9 && labLoading.hiddenOk === true && labLoading.sr.includes('正在加载'), JSON.stringify(labLoading));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="error"]').click()`);
+    await wait(220);
+    const labErr = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="error"]');
+      const e = p.querySelector('.m-error');
+      return { hidden: p.hidden, role: e?.getAttribute('role'), title: e?.querySelector('.m-error__title')?.textContent || '', retry: !!e?.querySelector('[data-m-retry]') };
+    })()`);
+    check('实验室切「错」：渲染 .m-error（role=alert + 标题 + 重试按钮）', labErr.hidden === false && labErr.role === 'alert' && labErr.title === '成员列表加载失败' && labErr.retry === true, JSON.stringify(labErr));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="content"][data-value="error"] [data-m-retry]').click()`);
+    await wait(180);
+    const labReloading = await evalJS(`(() => { const lab = document.querySelector('[data-lab]'); return { sel: lab.querySelector('[data-lab-tabs] [data-part="trigger"][aria-selected="true"]').dataset.value, hidden: lab.querySelector('[data-lab-tabs] [data-part="content"][data-value="loading"]').hidden }; })()`);
+    await wait(1150);
+    const labReloaded = await evalJS(`(() => { const lab = document.querySelector('[data-lab]'); return { sel: lab.querySelector('[data-lab-tabs] [data-part="trigger"][aria-selected="true"]').dataset.value, toast: document.querySelector('.m-toast__title')?.textContent || '' }; })()`);
+    check('实验室「错」点重试 → 切到「载」→ 约 0.9 秒后回「内容」并提示「重新加载完成」', labReloading.sel === 'loading' && labReloading.hidden === false && labReloaded.sel === 'content' && labReloaded.toast === '重新加载完成', JSON.stringify({ labReloading, labReloaded }));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="readonly"]').click()`);
+    await wait(220);
+    const labReadonly = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="readonly"]');
+      const inp = p.querySelector('.m-field__input');
+      const al = p.querySelector('.m-alert');
+      inp.focus();
+      return { hidden: p.hidden, readonly: inp.hasAttribute('readonly'), disabled: inp.disabled, focused: document.activeElement === inp, alertRole: al?.getAttribute('role'), alertTone: al?.dataset.tone, icon: al?.querySelector('.m-alert__icon')?.dataset.mIcon };
+    })()`);
+    check('实验室切「只读」：输入框用原生 readonly（可聚焦、不是 disabled），配 .m-alert info 说明原因与申请入口', labReadonly.hidden === false && labReadonly.readonly === true && labReadonly.disabled === false && labReadonly.focused === true && labReadonly.alertRole === 'status' && labReadonly.alertTone === 'info' && labReadonly.icon === 'info', JSON.stringify(labReadonly));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="validating"]').click()`);
+    await wait(180);
+    const labChecking = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="validating"]');
+      return { hidden: p.hidden, helper: p.querySelector('[data-lab-check-helper]').textContent, spinner: !p.querySelector('[data-lab-spinner]').hidden, live: p.querySelector('[data-lab-check-live]').textContent, invalid: p.querySelector('[data-lab-check-field]').hasAttribute('data-invalid') };
+    })()`);
+    await wait(950);
+    const labCheckedOk = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="validating"]');
+      const f = p.querySelector('[data-lab-check-field]');
+      return { helper: p.querySelector('[data-lab-check-helper]').textContent, spinnerHidden: p.querySelector('[data-lab-spinner]').hidden, live: p.querySelector('[data-lab-check-live]').textContent, invalid: f.hasAttribute('data-invalid'), ariaInvalid: p.querySelector('.m-field__input').getAttribute('aria-invalid') };
+    })()`);
+    check('实验室切「异步校验」：先「正在检查…」（转圈、不标红），约 0.9 秒后「可用」（live 播报、无 aria-invalid）', labChecking.hidden === false && labChecking.helper.includes('正在检查') && labChecking.spinner === true && labChecking.live === '正在检查…' && labChecking.invalid === false && labCheckedOk.helper.includes('可用') && labCheckedOk.spinnerHidden === true && labCheckedOk.live === '检查完成：可用' && labCheckedOk.invalid === false && labCheckedOk.ariaInvalid === null, JSON.stringify({ labChecking, labCheckedOk }));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="partial"]').click()`);
+    await wait(220);
+    const labPartial = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="partial"]');
+      const al = p.querySelector('.m-alert');
+      const rows = [...p.querySelectorAll('.lab__list-row')];
+      return { hidden: p.hidden, tone: al?.dataset.tone, title: al?.querySelector('.m-alert__title')?.textContent || '', rows: rows.length, retry: !!p.querySelector('[data-lab-action="retry-failed"]'), allBadges: rows.every(r => !!r.querySelector('.m-badge[data-tone="error"]')) };
+    })()`);
+    check('实验室切「部分成功」：warning 提示「成功 18 · 失败 2」+ 逐项失败原因 + 只重试失败项入口', labPartial.hidden === false && labPartial.tone === 'warning' && labPartial.title.includes('成功 18') && labPartial.title.includes('失败 2') && labPartial.rows === 2 && labPartial.retry === true && labPartial.allBadges === true, JSON.stringify(labPartial));
+
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(380);
+    await evalJS(`document.querySelector('[data-lab-action="retry-failed"]').click()`);
+    await wait(180);
+    const partialA = await evalJS(`[...document.querySelectorAll('.m-toast__title')].map(e => e.textContent)`);
+    await wait(750);
+    const partialB = await evalJS(`[...document.querySelectorAll('.m-toast__title')].map(e => e.textContent)`);
+    check('部分成功「重试失败项」：先 info「正在重试 2 个失败项…」，约 0.7 秒后出结果 toast「重试完成：成功 1 · 仍失败 1」', partialA.includes('正在重试 2 个失败项…') && partialB.includes('重试完成：成功 1 · 仍失败 1'), JSON.stringify({ partialA, partialB }));
+
+    await evalJS(`document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="boundary"]').click()`);
+    await wait(220);
+    await evalJS(`document.querySelector('[data-lab] [data-lab-action="crash"]').click()`);
+    await wait(200);
+    const labCrash = await evalJS(`(() => {
+      const slot = document.querySelector('[data-boundary-slot]');
+      const e = slot.querySelector('.m-error');
+      const title = e?.querySelector('.m-error__title');
+      return { slotHasError: !!e, role: e?.getAttribute('role'), labelled: !!(e && title && e.getAttribute('aria-labelledby') === title.id), title: title?.textContent || '', icon: !!e?.querySelector('.m-error__icon svg'), outsideOk: !!document.querySelector('[data-lab-tabs] [data-part="content"][data-value="content"]') };
+    })()`);
+    check('崩溃边界：小部件崩溃后边界内换成 .m-error 占位（role=alert、labelledby、图标已注入），页面其余部分不受影响', labCrash.slotHasError === true && labCrash.role === 'alert' && labCrash.labelled === true && labCrash.title === '这个小部件崩溃了' && labCrash.icon === true && labCrash.outsideOk === true, JSON.stringify(labCrash));
+    await evalJS(`document.querySelector('[data-boundary-slot] [data-m-retry]').click()`);
+    await wait(260);
+    const labHealed = await evalJS(`(() => {
+      const slot = document.querySelector('[data-boundary-slot]');
+      const btn = slot.querySelector('[data-lab-action="crash"]');
+      return { healed: !!slot.querySelector('.lab__row') && !slot.querySelector('.m-error'), crashBtn: !!btn && !!btn.querySelector('svg'), toast: document.querySelector('.m-toast__title')?.textContent || '' };
+    })()`);
+    check('崩溃边界：点「重试」→ 重建小部件、占位消失、按钮图标重新水合，并提示「小部件已恢复」', labHealed.healed === true && labHealed.crashBtn === true && labHealed.toast === '小部件已恢复', JSON.stringify(labHealed));
+
+    /* ---------- M3 第二批：故障注入（B2，每个开关一条） ---------- */
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(380);
+
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="save-fail"]'); f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await wait(120);
+    await evalJS(`document.querySelector('[data-lab] [data-save-demo] [data-save-action]').click()`);
+    await wait(1000);
+    const sf1 = await evalJS(`(() => { const d = document.querySelector('[data-lab] [data-save-demo]'); const s = d.querySelector('[data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent, retry: !!s.querySelector('[data-m-save-retry]'), faultReset: document.querySelector('[data-fault="save-fail"]').checked }; })()`);
+    await evalJS(`document.querySelector('[data-lab] [data-save-demo] [data-m-save-retry]').click()`);
+    await wait(1000);
+    const sf2 = await evalJS(`(() => { const s = document.querySelector('[data-lab] [data-save-demo] [data-m-save]'); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent }; })()`);
+    check('故障开关「下一次保存失败」：playground 保存 → error（失败 + 重试），开关自动复位；点重试 → 约 0.85 秒后 saved', sf1.state === 'error' && sf1.text === '保存失败' && sf1.retry === true && sf1.faultReset === false && sf2.state === 'saved' && /^已保存于 \d{2}:\d{2}$/.test(sf2.text), JSON.stringify({ sf1, sf2 }));
+
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="field-fail"]'); f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-lab-tabs] [data-part="trigger"][data-value="validating"]').click(); })()`);
+    await wait(1000);
+    const ff1 = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="validating"]');
+      const f = p.querySelector('[data-lab-check-field]');
+      const inp = p.querySelector('.m-field__input');
+      return { invalid: f.hasAttribute('data-invalid'), ariaInvalid: inp.getAttribute('aria-invalid'), helper: p.querySelector('[data-lab-check-helper]').textContent, live: p.querySelector('[data-lab-check-live]').textContent, linked: (inp.getAttribute('aria-describedby') || '').includes(p.querySelector('[data-lab-check-helper]').id) };
+    })()`);
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="field-fail"]'); f.checked = false; f.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-lab] [data-lab-action="recheck"]').click(); })()`);
+    await wait(1000);
+    const ff2 = await evalJS(`(() => {
+      const p = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="validating"]');
+      const f = p.querySelector('[data-lab-check-field]');
+      const inp = p.querySelector('.m-field__input');
+      return { invalid: f.hasAttribute('data-invalid'), ariaInvalid: inp.getAttribute('aria-invalid'), helper: p.querySelector('[data-lab-check-helper]').textContent, live: p.querySelector('[data-lab-check-live]').textContent };
+    })()`);
+    check('故障开关「字段异步校验失败」：检查结束 → data-invalid + aria-invalid=true + 「已被占用」（helper 已在 aria-describedby）；关掉开关再检查 → 恢复可用并清掉 aria-invalid', ff1.invalid === true && ff1.ariaInvalid === 'true' && ff1.helper.includes('已被占用') && ff1.live === '检查完成：已被占用' && ff1.linked === true && ff2.invalid === false && ff2.ariaInvalid === null && ff2.helper.includes('可用') && ff2.live === '检查完成：可用', JSON.stringify({ ff1, ff2 }));
+
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="slow"]'); f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); const inp = document.querySelector('[data-lab] [data-save-demo] [data-save-input]'); inp.value = 'Monet Lab Slow'; inp.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('[data-lab] [data-save-demo] [data-save-action]').click(); })()`);
+    await wait(1000);
+    const slowMid = await evalJS(`document.querySelector('[data-lab] [data-save-demo] [data-m-save]').dataset.state`);
+    await wait(450);
+    const slowEnd = await evalJS(`(() => { const s = document.querySelector('[data-lab] [data-save-demo] [data-m-save]'); const f = document.querySelector('[data-fault="slow"]'); f.checked = false; f.dispatchEvent(new Event('change', { bubbles: true })); return { state: s.dataset.state, text: s.querySelector('.m-save__text').textContent }; })()`);
+    check('故障开关「慢网 1.2s」：保存 1.0 秒时仍是 saving（正常 0.85 秒已结束），约 1.2 秒后才 saved', slowMid === 'saving' && slowEnd.state === 'saved' && /^已保存于 \d{2}:\d{2}$/.test(slowEnd.text), JSON.stringify({ slowMid, slowEnd }));
+
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(400);
+    const histBefore = await evalJS(`MonetKit.toastHistory().pending`);
+    const mutedBefore = await evalJS(`MonetKit.toastHistory().entries.filter(e => e.outcome === 'muted').length`);
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="mute-flood"]'); f.checked = true; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await wait(220);
+    const flood = await evalJS(`(() => {
+      const btn = document.getElementById('btnToastMute');
+      const h = MonetKit.toastHistory();
+      return { muted: MonetKit.toastsMuted(), cards: document.querySelectorAll('.m-toast').length, label: btn.querySelector('[data-mute-label]')?.textContent || '', pending: h.pending, mutedCount: h.entries.filter(e => e.outcome === 'muted').length, switchOn: document.querySelector('[data-fault="mute-flood"]').checked };
+    })()`);
+    await evalJS(`(() => { const f = document.querySelector('[data-fault="mute-flood"]'); f.checked = false; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await wait(350);
+    const unflood = await evalJS(`(() => {
+      const btn = document.getElementById('btnToastMute');
+      return { muted: MonetKit.toastsMuted(), label: btn.querySelector('[data-mute-label]')?.textContent || '', titles: [...document.querySelectorAll('.m-toast__title')].map(e => e.textContent), summary: [...document.querySelectorAll('.m-toast__desc')].map(e => e.textContent).join('|'), switchOn: document.querySelector('[data-fault="mute-flood"]').checked };
+    })()`);
+    check('故障开关「静音期间连发 5 条」：开 → 已静音、0 张卡片、顶栏「已静音 · 未显示 5」、历史 +5 条 muted 待销项；关 → 解除静音并汇总「静音结束 · 静音期间有 5 条通知未显示」', flood.muted === true && flood.cards === 0 && flood.label === '已静音 · 未显示 5' && flood.pending === histBefore + 5 && flood.mutedCount === mutedBefore + 5 && flood.switchOn === true && unflood.muted === false && unflood.switchOn === false && unflood.label === '静音通知' && unflood.titles.includes('静音结束') && unflood.summary.includes('静音期间有 5 条通知未显示'), JSON.stringify({ histBefore, mutedBefore, flood, unflood }));
+
+    /* ---------- B4：标签页方向键 + roving tabindex ---------- */
+    await evalJS(`(() => { const t = document.querySelector('#sec-nav [data-m-tabs]'); t.scrollIntoView({ block: 'center' }); t.__kit.setValue('overview'); })()`);
+    await wait(260);
+    await evalJS(`document.querySelector('#sec-nav [data-m-tabs] [data-part="trigger"][data-value="overview"]').focus()`);
+    await wait(90);
+    const tabsSnap = () => evalJS(`(() => { const t = document.querySelector('#sec-nav [data-m-tabs]'); const trigs = [...t.querySelectorAll('[data-part="trigger"]')]; const sel = trigs.find(x => x.getAttribute('aria-selected') === 'true'); const a = document.activeElement; return { selected: sel?.dataset.value, focused: (a && a.dataset && a.dataset.value) || '', tabindex: trigs.map(x => x.dataset.value + ':' + x.getAttribute('tabindex')).join(' ') }; })()`);
+    await pressKey('ArrowRight', 'ArrowRight', 39);
+    await wait(170);
+    const tabsRight = await tabsSnap();
+    await pressKey('ArrowRight', 'ArrowRight', 39);
+    await wait(170);
+    const tabsRight2 = await tabsSnap();
+    await pressKey('Home', 'Home', 36);
+    await wait(170);
+    const tabsHome = await tabsSnap();
+    await pressKey('End', 'End', 35);
+    await wait(170);
+    const tabsEnd = await tabsSnap();
+    await pressKey('ArrowLeft', 'ArrowLeft', 37);
+    await wait(170);
+    const tabsLeft = await tabsSnap();
+    check('标签页键盘：→ 逐个切到 tokens / activity，Home / End 跳首 / 尾，← 回退；roving tabindex 只有选中项为 0', tabsRight.selected === 'tokens' && tabsRight.focused === 'tokens' && tabsRight2.selected === 'activity' && tabsRight2.focused === 'activity' && tabsHome.selected === 'overview' && tabsHome.focused === 'overview' && tabsEnd.selected === 'activity' && tabsEnd.focused === 'activity' && tabsLeft.selected === 'tokens' && tabsLeft.focused === 'tokens' && tabsLeft.tabindex === 'overview:-1 tokens:0 activity:-1', JSON.stringify({ tabsRight, tabsRight2, tabsHome, tabsEnd, tabsLeft }));
+
+    const labNeg = await evalJS(`(() => {
+      const note = document.querySelector('[data-lab-tabs] [data-part="content"][data-value="partial"] .lab__note');
+      const old = note.innerHTML; note.innerHTML = '';
+      const r = window.__audit().failed.map(f => f.id);
+      note.innerHTML = old;
+      return { hit: r.includes('state-lab'), after: window.__audit().failed.length };
+    })()`);
+    check('状态实验室断言能抓错：清空某切页的说明 → state-lab 报错，恢复后全绿', labNeg.hit === true && labNeg.after === 0, JSON.stringify(labNeg));
 
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);
