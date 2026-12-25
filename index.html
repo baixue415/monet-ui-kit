@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-m-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monet UI Kit · 原生 HTML 标准件图鉴</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles/tokens.css?v=0.2.2">
+<link rel="stylesheet" href="styles/kit.css?v=0.2.2">
+<link rel="stylesheet" href="styles/page.css?v=0.2.2">
+</head>
+<body>
+
+<canvas id="m-wallpaper" aria-hidden="true"></canvas>
+<div class="m-scrim" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Monet UI Kit 首页">
+      <span class="brand__mark">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2l5.4 3.1v5.4L8 13.8 2.6 10.7V5.3L8 2.2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg>
+      </span>
+      <span class="brand__text"><b>Monet UI Kit</b><span>原生 HTML 标准件 · v0.2.2</span></span>
+    </a>
+    <div class="topbar__actions">
+      <span class="topbar__hint">12 个标准样例 · 18 项契约检查</span>
+      <button type="button" class="m-btn" data-variant="outlined" data-size="sm" id="btnToastMute" data-m-toast-mute aria-pressed="false" title="暂时屏蔽通知 60 秒">
+        <span class="m-icon" data-m-icon="bell"></span><span data-mute-label>静音通知</span>
+      </button>
+      <button type="button" class="m-btn" data-variant="outlined" data-size="sm" id="btnToastHistory" data-m-toast-history-btn data-m-dialog-open="dlg-history" title="通知历史：回看被顶掉 / 静音期间的通知并销项">
+        <span class="m-icon" data-m-icon="history"></span><span>通知历史</span><span class="m-badge" data-tone="error" data-history-count hidden>0</span>
+      </button>
+      <button type="button" class="m-btn" data-variant="outlined" data-size="sm" id="btnAudit" data-m-dialog-open="dlg-audit">
+        <span class="m-icon" data-m-icon="check"></span>契约自检
+      </button>
+      <button type="button" class="m-btn" data-variant="filled" data-size="sm" id="btnCopyContractTop">
+        <span class="m-icon" data-m-icon="copy"></span>复制 AI 约定
+      </button>
+    </div>
+  </header>
+
+  <div class="layout" id="top">
+    <aside class="sidenav">
+      <nav class="sidenav__inner" id="sidenav" aria-label="章节"></nav>
+      <p class="sidenav__foot">m- 前缀 = 标准件<br>图鉴里没有的，先补图鉴再使用</p>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <p class="hero__eyebrow">Monet theme × 原生 HTML × 无头行为</p>
+        <h1>一套 DOM，一种类名，<br>每次 vibecoding 都长一样。</h1>
+        <p class="hero__lede">颜色只来自 49 个 M3 角色变量；难写的键盘、焦点与定位交给状态机；其余全部是可复制、可检查的标准写法。改主题、调材质，组件一行不用动；可见的玻璃卡面由皮肤驱动按真实背景逐个采样求解（≥4.5:1）。</p>
+        <div class="hero__stats">
+          <div class="stat"><b>49</b><span>M3 角色变量</span></div>
+          <div class="stat"><b>12</b><span>标准样例</span></div>
+          <div class="stat"><b>0</b><span>组件样式里的颜色字面量</span></div>
+          <div class="stat"><b>≥4.5</b><span>玻璃面求解对比度目标</span></div>
+          <div class="stat"><b>6</b><span>Zag 状态机接入</span></div>
+        </div>
+      </section>
+
+      <section class="sec" id="sec-theme" data-sec>
+        <div id="consoleHost"></div>
+      </section>
+
+      <div id="gallery"></div>
+
+      <section class="sec" id="sec-contract" data-sec>
+        <div id="contractHost"></div>
+      </section>
+
+      <footer class="foot">
+        <span>Monet UI Kit v0.2.2 · 颜色由 <code>theme.js</code> 写入 · 行为由 <code>@zag-js/vanilla</code> 驱动 · 契约由「契约自检」执行</span>
+        <span>下一步：把 <code>apply()</code> 的逐控件求解接成「皮肤驱动」。</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ================= 对话框：确认删除（标准样例） ================= -->
+<div class="m-dialog" id="dlg-demo" data-m-dialog>
+  <div class="m-dialog__backdrop" data-part="backdrop"></div>
+  <div class="m-dialog__positioner" data-part="positioner">
+    <div class="m-dialog__content" data-part="content">
+      <header class="m-dialog__header">
+        <div class="m-dialog__heading">
+          <h2 class="m-dialog__title" data-part="title">删除这个工作区？</h2>
+          <p class="m-dialog__desc" data-part="description">本地文件与主题包会一起移除，且不可恢复。</p>
+        </div>
+        <button type="button" class="m-icon-btn" data-part="close-trigger" aria-label="关闭">
+          <span class="m-icon" data-m-icon="x"></span>
+        </button>
+      </header>
+      <div class="m-dialog__body">
+        <p class="dialog-lead">将会移除：</p>
+        <ul class="dialog-list">
+          <li>工作目录 <code>~/Monet/old-workspace</code>（约 42 MB）</li>
+          <li>绑定的 3 个主题包与导入记录</li>
+          <li>最近打开列表里的 6 条记录</li>
+        </ul>
+      </div>
+      <footer class="m-dialog__footer">
+        <button type="button" class="m-btn" data-variant="text" data-m-dialog-close>取消</button>
+        <button type="button" class="m-btn" data-variant="danger" data-m-dialog-confirm>
+          <span class="m-icon" data-m-icon="trash"></span>删除工作区
+        </button>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 对话框：契约自检 ================= -->
+<div class="m-dialog" id="dlg-audit" data-m-dialog data-size="wide">
+  <div class="m-dialog__backdrop" data-part="backdrop"></div>
+  <div class="m-dialog__positioner" data-part="positioner">
+    <div class="m-dialog__content" data-part="content">
+      <header class="m-dialog__header">
+        <div class="m-dialog__heading">
+          <h2 class="m-dialog__title" data-part="title">契约自检</h2>
+          <p class="m-dialog__desc" data-part="description">扫描当前页面的真实 DOM 与样式，检查标准件有没有被写歪、有没有人偷偷造新东西。</p>
+        </div>
+        <button type="button" class="m-icon-btn" data-part="close-trigger" aria-label="关闭">
+          <span class="m-icon" data-m-icon="x"></span>
+        </button>
+      </header>
+      <div class="m-dialog__body">
+        <div class="audit__summary" data-audit-summary></div>
+        <div class="audit__list" data-audit-list></div>
+      </div>
+      <footer class="m-dialog__footer">
+        <button type="button" class="m-btn" data-variant="filled" data-m-dialog-close>知道了</button>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 对话框：49 个颜色角色 ================= -->
+<div class="m-dialog" id="dlg-roles" data-m-dialog data-size="xwide">
+  <div class="m-dialog__backdrop" data-part="backdrop"></div>
+  <div class="m-dialog__positioner" data-part="positioner">
+    <div class="m-dialog__content" data-part="content">
+      <header class="m-dialog__header">
+        <div class="m-dialog__heading">
+          <h2 class="m-dialog__title" data-part="title">颜色角色表</h2>
+          <p class="m-dialog__desc" data-part="description"><span data-roles-meta></span></p>
+        </div>
+        <button type="button" class="m-icon-btn" data-part="close-trigger" aria-label="关闭">
+          <span class="m-icon" data-m-icon="x"></span>
+        </button>
+      </header>
+      <div class="m-dialog__body">
+        <div class="role-grid" data-roles-grid></div>
+      </div>
+      <footer class="m-dialog__footer">
+        <button type="button" class="m-btn" data-variant="text" data-m-dialog-close>关闭</button>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 对话框：通知历史（回看 + 销项） ================= -->
+<div class="m-dialog" id="dlg-history" data-m-dialog data-size="xwide">
+  <div class="m-dialog__backdrop" data-part="backdrop"></div>
+  <div class="m-dialog__positioner" data-part="positioner">
+    <div class="m-dialog__content" data-part="content">
+      <header class="m-dialog__header">
+        <div class="m-dialog__heading">
+          <h2 class="m-dialog__title" data-part="title">通知历史</h2>
+          <p class="m-dialog__desc" data-part="description">最多 3 张同时显示；被顶掉或静音期间的通知留在这里，处理完点「销项」。</p>
+        </div>
+        <button type="button" class="m-icon-btn" data-part="close-trigger" aria-label="关闭">
+          <span class="m-icon" data-m-icon="x"></span>
+        </button>
+      </header>
+      <div class="m-dialog__body">
+        <div class="hist__summary" data-history-summary></div>
+        <div class="hist__list" data-history-list></div>
+      </div>
+      <footer class="m-dialog__footer">
+        <button type="button" class="m-btn" data-variant="text" id="histClear">清空已销项</button>
+        <button type="button" class="m-btn" data-variant="tonal" id="histAllDone">全部销项</button>
+        <button type="button" class="m-btn" data-variant="filled" data-m-dialog-close>关闭</button>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 对话框：玻璃求解报告（皮肤驱动） ================= -->
+<div class="m-dialog" id="dlg-skin" data-m-dialog data-size="xwide">
+  <div class="m-dialog__backdrop" data-part="backdrop"></div>
+  <div class="m-dialog__positioner" data-part="positioner">
+    <div class="m-dialog__content" data-part="content">
+      <header class="m-dialog__header">
+        <div class="m-dialog__heading">
+          <h2 class="m-dialog__title" data-part="title">玻璃求解报告</h2>
+          <p class="m-dialog__desc" data-part="description">皮肤驱动对当前视口内的玻璃卡面逐个采样背景 B、求解 G / α / F；对比度 ≥ 4.5:1 才算达标，抬升过的标「已抬升」，抬升后仍不够的如实标「未达标」。</p>
+        </div>
+        <button type="button" class="m-icon-btn" data-part="close-trigger" aria-label="关闭">
+          <span class="m-icon" data-m-icon="x"></span>
+        </button>
+      </header>
+      <div class="m-dialog__body">
+        <div class="skin__summary" data-skin-summary></div>
+        <div class="skin__list" data-skin-list></div>
+      </div>
+      <footer class="m-dialog__footer">
+        <button type="button" class="m-btn" data-variant="filled" data-m-dialog-close>知道了</button>
+      </footer>
+    </div>
+  </div>
+</div>
+<script src="vendor/mcu.iife.js"></script>
+<script src="kit.bundle.js?v=0.2.2"></script>
+</body>
+</html>

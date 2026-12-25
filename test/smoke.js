@@ -1,0 +1,407 @@
+/* 无头 Chrome 冒烟测试：真实打开 index.html，验证主题、标准件交互与契约自检。
+   用法：node test/smoke.js [--shots]（需要本机 Chrome 或 Edge，CHROME_PATH 可覆盖） */
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const { launch, startServer, sleep } = require('./cdp.js');
+
+const ROOT = path.resolve(__dirname, '..');
+const SHOTS = process.argv.includes('--shots');
+const results = [];
+let failed = 0;
+
+function check(name, cond, detail = '') {
+  const ok = !!cond;
+  if (!ok) failed++;
+  results.push({ name, ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
+}
+
+(async () => {
+  const { srv, port } = await startServer(ROOT);
+  const dbgPort = 9300 + Math.floor(Math.random() * 400);
+  const userDir = path.join(os.tmpdir(), 'monet-kit-chrome-' + Date.now());
+  const { child, cdp } = await launch(dbgPort, userDir, { w: 1440, h: 1000 });
+  const errors = [];
+  cdp.on(m => {
+    if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails;
+      errors.push((d.exception && d.exception.description) || d.text || 'exception');
+    }
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+      errors.push(m.params.args.map(a => a.value || a.description || '').join(' '));
+    }
+    if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') {
+      errors.push(m.params.entry.text + ' ' + (m.params.entry.url || ''));
+    }
+  });
+
+  const evalJS = expr => cdp.eval(expr);
+  const wait = ms => sleep(ms);
+
+  async function pressTab() {
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+  }
+
+  async function pressKey(key, code, keyCode) {
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
+  }
+
+  try {
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
+    await cdp.waitEvent('Page.loadEventFired', 15000);
+    await wait(900);
+
+    /* ---------- 加载与基础 ---------- */
+    const boot = await evalJS(`({
+      title: document.title,
+      kit: typeof window.MonetKit,
+      theme: typeof window.__theme,
+      demos: document.querySelectorAll('[data-demo-id]').length,
+      icons: document.querySelectorAll('[data-m-icon] svg').length,
+      roles: Object.keys(window.__theme.roles).length,
+      primary: getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim(),
+      mode: document.documentElement.dataset.mMode,
+      seeds: window.__seeds ? window.__seeds().length : 0,
+      swatches: document.querySelectorAll('.seed[data-seed]').length,
+      seed0: (window.__theme.state.seed || '').toUpperCase(),
+      cand0: (window.__seeds ? (window.__seeds()[0]?.hex || '') : '').toUpperCase(),
+      seedPressed: document.querySelectorAll('.seed[data-seed][aria-pressed="true"]').length,
+      audit: window.__audit()
+    })`);
+    check('页面加载：MonetKit 与主题运行时已注入', boot.kit === 'object' && boot.theme === 'object');
+    check('标准样例 12 张、图标已水合', boot.demos === 12 && boot.icons > 20, `demos=${boot.demos} icons=${boot.icons}`);
+    check('主题写入 49 个 M3 角色', boot.roles === 49 && /^#[0-9a-f]{6}$/i.test(boot.primary), `roles=${boot.roles} primary=${boot.primary}`);
+    check('候选种子色：启动即从壁纸量化出 4 个、选中推荐项并只高亮 1 个', boot.seeds === 4 && boot.swatches === 4 && boot.seed0 !== '' && boot.seed0 === boot.cand0 && boot.seedPressed === 1, JSON.stringify({ seeds: boot.seeds, seed0: boot.seed0, cand0: boot.cand0, pressed: boot.seedPressed }));
+    check('初始契约自检全部通过', boot.audit.failed.length === 0, `${boot.audit.passed}/${boot.audit.total}` + (boot.audit.failed.length ? ' 失败: ' + boot.audit.failed.map(f => f.id + '(' + f.detail + ')').join('; ') : ''));
+    if (boot.audit.failed.length) console.log(JSON.stringify(boot.audit.failed, null, 2));
+
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/01-desktop.png'));
+
+    /* ---------- M2 皮肤驱动：玻璃卡面求解 ---------- */
+    const skin0 = await evalJS(`(() => { const r = window.__skin.report(); const cards = [...document.querySelectorAll('.m-card[data-m-solved]')]; const el = cards[0]; const cs = el ? getComputedStyle(el) : null; return { visible: r.visible, min: r.minRatio, failed: r.failed, auto: r.auto, items: r.items.map(i => ({ n: i.name, s: i.status, ratio: i.ratio, hov: i.hoverRatio, sec: i.secRatio, pri: i.primaryRatio, pf: i.primaryFallback, a: i.alphaReq, a2: i.alpha })), solvedDom: cards.length, hasBg: el ? !!el.style.getPropertyValue('--m-skin-bg') : false, color: cs ? cs.color : '', onSurfaceVar: el ? el.style.getPropertyValue('--md-sys-color-on-surface') : '', hoverTint: el ? el.style.getPropertyValue('--m-hover-tint') : '', status: (document.getElementById('skinStatus').textContent || '').replace(/\s+/g, ' ').trim() }; })()`);
+    check('皮肤驱动：首屏玻璃卡面已求解，数量与状态行一致', skin0.visible >= 1 && skin0.solvedDom >= skin0.visible && skin0.items.length === skin0.visible && skin0.status.includes('玻璃求解') && skin0.status.includes(skin0.visible + ' 个可见面'), JSON.stringify({ visible: skin0.visible, solvedDom: skin0.solvedDom, status: skin0.status }));
+    check('皮肤驱动：全部求解面 ratio ≥ 4.5、hover 后不降、次级与主色也达标', skin0.failed === 0 && skin0.items.every(i => i.ratio >= 4.5 && i.hov >= i.ratio - 1e-9 && i.sec >= 4.5 && (i.pf || i.pri >= 4.5)), JSON.stringify(skin0.items.map(i => [i.n, i.s, +i.ratio.toFixed(2), +i.hov.toFixed(2), +i.sec.toFixed(2), +(i.pri || 0).toFixed(2), i.pf])));
+    check('皮肤驱动：求解令牌写入卡面（--m-skin-bg / 局部 on-surface / hover tint）', skin0.hasBg && /^#/.test(skin0.onSurfaceVar) && !!skin0.color && skin0.hoverTint.length > 0, JSON.stringify({ hasBg: skin0.hasBg, onSurfaceVar: skin0.onSurfaceVar, color: skin0.color, hoverTint: skin0.hoverTint }));
+    check('皮肤驱动：报告含可复核字段（α 请求→实际、auto）', skin0.auto === true && skin0.items.every(i => typeof i.a === 'number' && i.a2 >= i.a && Number.isFinite(i.ratio)), 'auto=' + skin0.auto);
+
+    /* ---------- 主题控制台 ---------- */
+    const seedChange = await evalJS(`(() => {
+      const before = window.__theme.roles.primary;
+      const cur = window.__theme.state.seed.toUpperCase();
+      const target = [...document.querySelectorAll('.seed[data-seed]')].find(b => b.dataset.seed.toUpperCase() !== cur);
+      const hex = target.dataset.seed.toUpperCase();
+      target.click();
+      return { before, after: window.__theme.roles.primary, seed: window.__theme.state.seed.toUpperCase(), clicked: hex,
+        pressed: target.getAttribute('aria-pressed'), pressedCount: document.querySelectorAll('.seed[data-seed][aria-pressed="true"]').length,
+        varOnRoot: getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-primary').trim().toUpperCase() };
+    })()`);
+    check('点候选种子色：整套主题重算并写回 CSS 变量（只高亮被点中的那张）', seedChange.before !== seedChange.after && seedChange.seed === seedChange.clicked && seedChange.pressed === 'true' && seedChange.pressedCount === 1 && seedChange.varOnRoot === seedChange.after.toUpperCase(), `${seedChange.before} → ${seedChange.after}`);
+
+    /* 自检不是装饰：注入一个缺 type 的按钮，必须被抓住 */
+    const negative = await evalJS(`(() => { const b = document.createElement('button'); b.className = 'm-btn'; b.textContent = '坏按钮'; document.body.appendChild(b); const r = window.__audit(); b.remove(); return { failed: r.failed.map(f => f.id), after: window.__audit().failed.length }; })()`);
+    check('契约自检能抓错：缺 type 的按钮被标记，移除后恢复', negative.failed.includes('button-type') && negative.after === 0, JSON.stringify(negative));
+
+    /* 皮肤断言也能抓错：把一张已求解卡片临时标成未达标 */
+    const skinNegative = await evalJS(`(() => { const el = document.querySelector('.m-card[data-m-solved]'); const old = el.dataset.mSolved; const oldR = el.dataset.mSkinRatio; el.dataset.mSolved = 'fail'; el.dataset.mSkinRatio = '4.10'; const r = window.__audit(); el.dataset.mSolved = old; el.dataset.mSkinRatio = oldR; return { failed: r.failed.map(f => f.id), after: window.__audit().failed.length }; })()`);
+    check('契约自检能抓错：被标「未达标」的卡面触发 skin-contrast，恢复后全绿', skinNegative.failed.includes('skin-contrast') && skinNegative.after === 0, JSON.stringify(skinNegative));
+
+    /* 重置主题 + 从壁纸取色（种子都回到当前壁纸候选[0]） */
+    await evalJS(`document.getElementById('btnThemeReset').click(); 'ok'`);
+    await wait(380);
+    const resetRes = await evalJS(`({ seed: window.__theme.state.seed.toUpperCase(), cand0: (window.__seeds()[0]?.hex || '').toUpperCase(), swatches: document.querySelectorAll('.seed[data-seed]').length, pressed: [...document.querySelectorAll('.seed[data-seed]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.seed), dark: window.__theme.state.dark, alpha: window.__theme.state.alpha, style: window.__theme.state.style, blur: window.__theme.state.blur, radius: window.__theme.state.radius })`);
+    check('重置主题：种子回到当前壁纸候选[0]，风格/明暗/材质参数回默认', resetRes.seed === resetRes.cand0 && resetRes.swatches === 4 && resetRes.pressed.length === 1 && resetRes.pressed[0].toUpperCase() === resetRes.seed && resetRes.dark === true && resetRes.alpha === 0.72 && resetRes.style === 'tonalSpot' && resetRes.blur === 18 && resetRes.radius === 1, JSON.stringify(resetRes));
+
+    await evalJS(`(() => { const cur = window.__theme.state.seed.toUpperCase(); const b = [...document.querySelectorAll('.seed[data-seed]')].find(x => x.dataset.seed.toUpperCase() !== cur); b.click(); return 1; })()`);
+    await wait(220);
+    await evalJS(`document.getElementById('btnSeedWall').click(); 'ok'`);
+    await wait(320);
+    const wallRes = await evalJS(`({ seed: window.__theme.state.seed.toUpperCase(), cand0: (window.__seeds()[0]?.hex || '').toUpperCase(), toast: document.querySelector('.m-toast__title')?.textContent, desc: document.querySelector('.m-toast__desc')?.textContent || '' })`);
+    check('从壁纸取色：重新量化 4 个候选种子并回到推荐项，toast 报候选已更新', wallRes.seed === wallRes.cand0 && wallRes.toast === '已从壁纸取色' && wallRes.desc.includes('候选种子色') && wallRes.desc.includes(wallRes.cand0), JSON.stringify(wallRes));
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(800);
+
+    /* 自动抬升开关 + 求解报告弹窗 */
+    await evalJS(`document.getElementById('chkSkinAuto').click(); 'ok'`);
+    await wait(350);
+    const autoOff = await evalJS(`({ auto: window.__skin.report().auto, checked: document.getElementById('chkSkinAuto').checked, status: document.getElementById('skinStatus').textContent })`);
+    await evalJS(`document.getElementById('chkSkinAuto').click(); 'ok'`);
+    await wait(350);
+    const autoOn = await evalJS(`({ auto: window.__skin.report().auto, checked: document.getElementById('chkSkinAuto').checked })`);
+    check('自动抬升开关：与皮肤驱动 auto 状态双向同步', autoOff.auto === false && autoOff.checked === false && autoOff.status.includes('自动抬升关') && autoOn.auto === true && autoOn.checked === true, JSON.stringify({ autoOff: autoOff.auto, status: autoOff.status, autoOn }));
+
+    await evalJS(`document.getElementById('btnSkinReport').click(); 'ok'`);
+    await wait(350);
+    const skinDlg = await evalJS(`(() => { const d = document.getElementById('dlg-skin'); return { open: d.dataset.state === 'open', items: d.querySelectorAll('.skin__item').length, summary: d.querySelector('[data-skin-summary]').textContent.replace(/\\s+/g, ' ').trim(), chips: d.querySelectorAll('.skin__chip').length }; })()`);
+    check('求解报告弹窗：列出当前可见卡面的对比度 / α / 色值并带色块', skinDlg.open === true && skinDlg.items >= 1 && skinDlg.summary.includes('可见面') && skinDlg.chips >= 4 * skinDlg.items, JSON.stringify({ open: skinDlg.open, items: skinDlg.items, chips: skinDlg.chips, summary: skinDlg.summary.slice(0, 44) }));
+    await pressKey('Escape', 'Escape', 27);
+    await wait(250);
+
+    /* 壁纸：导入亮色图片 → 自动取色 + 自适应面纱 + 重新求解；恢复默认 */
+    const bankBefore = await evalJS(`(() => { const cv = document.getElementById('m-wallpaper'); return { wall: cv.dataset.wall, rev: cv.dataset.wallRev, seed: window.__theme.state.seed.toUpperCase(), cands: window.__seeds().map(s => s.hex) }; })()`);
+    await evalJS(`(async () => {
+      const c = document.createElement('canvas'); c.width = 480; c.height = 300;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 480, 300); grd.addColorStop(0, '#ffe680'); grd.addColorStop(0.55, '#ff9e5e'); grd.addColorStop(1, '#ff5f7a');
+      g.fillStyle = grd; g.fillRect(0, 0, 480, 300);
+      for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.08 + i * 0.012) + ')'; g.beginPath(); g.arc(60 + i * 40, 70 + (i % 3) * 64, 46, 0, 6.3); g.fill(); }
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      const file = new File([blob], 'warm-sunset-test.png', { type: 'image/png' });
+      const dt = new DataTransfer(); dt.items.add(file);
+      const inp = document.getElementById('wallFile'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+      return 'sent';
+    })()`);
+    await wait(950);
+    const wallAfter = await evalJS(`(() => { const cv = document.getElementById('m-wallpaper'); const r = window.__skin.report(); const cs = getComputedStyle(document.documentElement); const seeds = window.__seeds(); return { wall: cv.dataset.wall, name: cv.dataset.wallName || '', rev: cv.dataset.wallRev, status: document.getElementById('wallStatus').textContent, resetHidden: document.getElementById('btnWallReset').hidden, seed: window.__theme.state.seed.toUpperCase(), cands: seeds.map(s => s.hex), labels: seeds.map(s => s.label), swatches: [...document.querySelectorAll('.seed[data-seed]')].map(b => b.dataset.seed.toUpperCase() + '|' + b.getAttribute('aria-pressed')), seedCount: document.getElementById('seedCount').textContent, lum: +window.__theme.state.wallLum.toFixed(3), scrimPct: cs.getPropertyValue('--m-scrim-pct').trim(), visible: r.visible, min: r.minRatio, failed: r.failed, toast: document.querySelector('.m-toast__title')?.textContent || '', desc: document.querySelector('.m-toast__desc')?.textContent || '' }; })()`);
+    check('导入壁纸：画布切到自定义、名称/状态同步、候选种子色重算并选中新推荐项', wallAfter.wall === 'custom' && wallAfter.name === 'warm sunset test' && +wallAfter.rev > +bankBefore.rev && wallAfter.status.includes('warm sunset test') && wallAfter.resetHidden === false && /^#[0-9a-f]{6}$/i.test(wallAfter.seed) && wallAfter.seed !== bankBefore.seed && JSON.stringify(wallAfter.cands) !== JSON.stringify(bankBefore.cands) && wallAfter.cands.length === 4 && wallAfter.cands[0] === wallAfter.seed && wallAfter.swatches.length === 4 && wallAfter.swatches[0] === wallAfter.seed + '|true' && wallAfter.swatches.filter(s => s.endsWith('|true')).length === 1 && wallAfter.seedCount === '4 / 4' && wallAfter.toast === '壁纸已更换' && wallAfter.desc.includes('候选种子色已更新'), JSON.stringify({ before: bankBefore, wall: wallAfter.wall, seed: wallAfter.seed, cands: wallAfter.cands, labels: wallAfter.labels, swatches: wallAfter.swatches, status: wallAfter.status }));
+    check('导入亮壁纸：面纱自动加厚、可见玻璃面全部重新求解且仍 ≥ 4.5', wallAfter.lum > 0.35 && parseInt(wallAfter.scrimPct, 10) > 40 && wallAfter.visible >= 1 && wallAfter.failed === 0 && wallAfter.min >= 4.5 && wallAfter.desc.includes('重新求解'), JSON.stringify({ lum: wallAfter.lum, scrimPct: wallAfter.scrimPct, visible: wallAfter.visible, min: +wallAfter.min.toFixed(2), failed: wallAfter.failed, toast: wallAfter.desc }));
+    await evalJS(`document.getElementById('btnWallReset').click(); 'ok'`);
+    await wait(750);
+    const wallReset = await evalJS(`(() => { const cv = document.getElementById('m-wallpaper'); const cs = getComputedStyle(document.documentElement); const r = window.__skin.report(); const seeds = window.__seeds(); return { wall: cv.dataset.wall, name: cv.dataset.wallName || '', status: document.getElementById('wallStatus').textContent, resetHidden: document.getElementById('btnWallReset').hidden, seed: window.__theme.state.seed.toUpperCase(), cands: seeds.map(s => s.hex), swatches: [...document.querySelectorAll('.seed[data-seed]')].map(b => b.dataset.seed.toUpperCase() + '|' + b.getAttribute('aria-pressed')), lum: +window.__theme.state.wallLum.toFixed(3), scrimPct: cs.getPropertyValue('--m-scrim-pct').trim(), failed: r.failed, min: r.minRatio, toast: document.querySelector('.m-toast__title')?.textContent || '', desc: document.querySelector('.m-toast__desc')?.textContent || '' }; })()`);
+    check('恢复默认壁纸：画布/名称/面纱回默认，候选种子重算回默认壁纸的 4 个并选中推荐项', wallReset.wall === 'default' && wallReset.name === '' && wallReset.status.includes('默认渐变') && wallReset.resetHidden === true && wallReset.cands.length === 4 && wallReset.seed === wallReset.cands[0] && wallReset.cands[0] === bankBefore.cands[0] && wallReset.swatches.length === 4 && wallReset.swatches[0] === wallReset.seed + '|true' && wallReset.lum < 0.1 && parseInt(wallReset.scrimPct, 10) === 32 && wallReset.failed === 0 && wallReset.min >= 4.5 && wallReset.toast === '已恢复默认壁纸' && wallReset.desc.includes('候选种子色'), JSON.stringify({ wall: wallReset.wall, cands: wallReset.cands, seed: wallReset.seed, boot0: bankBefore.cands[0], scrimPct: wallReset.scrimPct, toast: wallReset.desc }));
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(700);
+
+    await evalJS(`(() => { const inp = document.querySelector('[data-theme-param="alpha"]'); inp.value = '0.9'; inp.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+    await wait(260);
+    const alphaChange = await evalJS(`(() => { const card = document.querySelector('.m-card'); const inp = document.querySelector('[data-theme-param="alpha"]'); return { alpha: window.__theme.state.alpha, cssVar: getComputedStyle(document.documentElement).getPropertyValue('--m-alpha').trim(), bg: getComputedStyle(card).backgroundColor, fill: inp.style.getPropertyValue('--m-fill'), label: document.querySelector('[data-theme-val="alpha"]').textContent }; })()`);
+    check('拖 alpha 滑杆：CSS 变量、卡片背景、读数同步', alphaChange.alpha === 0.9 && alphaChange.cssVar === '0.9' && alphaChange.bg.includes('0.9') && alphaChange.label === '0.90', `bg=${alphaChange.bg} fill=${alphaChange.fill}`);
+
+    const contrastChange = await evalJS(`(() => {
+      const before = window.__theme.roles['on-surface'];
+      const btns = [...document.querySelectorAll('[data-theme-mode]')];
+      btns.find(b => b.dataset.themeMode === 'light').click();
+      const light = { mode: document.documentElement.dataset.mMode, surface: window.__theme.roles.surface, btnPressed: btns.find(b => b.dataset.themeMode === 'light').getAttribute('aria-pressed') };
+      btns.find(b => b.dataset.themeMode === 'dark').click();
+      return { before, light };
+    })()`);
+    check('切浅色：角色整体换板，按钮 aria-pressed 更新', contrastChange.light.mode === 'light' && contrastChange.light.surface !== '#141218' && contrastChange.light.btnPressed === 'true', JSON.stringify(contrastChange.light));
+
+    /* 滚动条跟随主题（不再用系统默认黑色） */
+    const scrollTheme = await evalJS(`(() => { const read = () => { const cs = getComputedStyle(document.documentElement); const pre = document.querySelector('.demo__code pre'); return { scheme: cs.colorScheme, root: cs.scrollbarColor, pre: getComputedStyle(pre).scrollbarColor }; }; const btns = [...document.querySelectorAll('[data-theme-mode]')]; const dark = read(); btns.find(b => b.dataset.themeMode === 'light').click(); const light = read(); btns.find(b => b.dataset.themeMode === 'dark').click(); return { dark, light }; })()`);
+    check('滚动条跟随主题：深/浅 scrollbar-color 不同且日间不再是系统黑', scrollTheme.dark.scheme.includes('dark') && scrollTheme.light.scheme.includes('light') && scrollTheme.dark.root !== scrollTheme.light.root && scrollTheme.dark.pre === scrollTheme.dark.root && scrollTheme.light.pre === scrollTheme.light.root && !/^rgb\(0, 0, 0\)/.test(scrollTheme.light.root), JSON.stringify({ dark: scrollTheme.dark.root, light: scrollTheme.light.root }));
+
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/02-theme.png'));
+
+    /* 滚动到下方：新进入视口的卡面按当前位置重新采样求解 */
+    const beforeScrollNames = skin0.items.map(i => i.n);
+    await evalJS(`document.documentElement.style.scrollBehavior = 'auto'; document.getElementById('sec-overlay').scrollIntoView({ block: 'start' }); 'ok'`);
+    await wait(650);
+    const skin1 = await evalJS(`(() => { const r = window.__skin.report(); return { visible: r.visible, min: r.minRatio, failed: r.failed, names: r.items.map(i => i.name), solvedDom: document.querySelectorAll('.m-card[data-m-solved]').length, status: document.getElementById('skinStatus').textContent }; })()`);
+    check('皮肤驱动：滚动后下方卡面被重新求解（仍全部 ≥ 4.5）', skin1.visible >= 1 && skin1.failed === 0 && skin1.min >= 4.5 && skin1.names.some(n => !beforeScrollNames.includes(n)), JSON.stringify({ visible: skin1.visible, names: skin1.names, min: +skin1.min.toFixed(2), solvedDom: skin1.solvedDom }));
+    await evalJS(`window.scrollTo(0, 0); 'ok'`);
+    await wait(500);
+
+    /* ---------- 选择器（控制台风格选择器） ---------- */
+    await evalJS(`document.querySelector('.m-select[data-id="theme-style"] [data-part="trigger"]').click()`);
+    await wait(250);
+    const selOpen = await evalJS(`(() => { const s = document.querySelector('.m-select[data-id="theme-style"]'); const c = s.querySelector('[data-part="content"]'); return { open: s.querySelector('[data-part="trigger"]').getAttribute('aria-expanded'), hidden: c.hidden, role: c.getAttribute('role'), combo: s.querySelector('[data-part="trigger"]').getAttribute('role') }; })()`);
+    check('选择器：点击 trigger 打开 listbox（role=combobox/listbox）', selOpen.open === 'true' && selOpen.hidden === false && selOpen.role === 'listbox' && selOpen.combo === 'combobox', JSON.stringify(selOpen));
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/03-select-open.png'));
+    await pressKey('ArrowDown', 'ArrowDown', 40);
+    await wait(120);
+    await pressKey('Enter', 'Enter', 13);
+    await wait(350);
+    const selAfter = await evalJS(`(() => { const s = document.querySelector('.m-select[data-id="theme-style"]'); return { style: window.__theme.state.style, expanded: s.querySelector('[data-part="trigger"]').getAttribute('aria-expanded'), value: s.querySelector('[data-part="value-text"]').textContent.trim(), contentHidden: s.querySelector('[data-part="content"]').hidden }; })()`);
+    check('选择器：方向键 + Enter 改变主题风格并收起', selAfter.style === 'vibrant' && selAfter.expanded === 'false' && selAfter.contentHidden === true && selAfter.value.includes('vibrant'), JSON.stringify(selAfter));
+
+    /* ---------- 按钮演示 toast ---------- */
+    await evalJS(`document.querySelector('[data-demo-toast]').click()`);
+    await wait(450);
+    const toast1 = await evalJS(`(() => { const t = document.querySelector('.m-toast'); const r = document.querySelector('.m-toaster'); return { count: document.querySelectorAll('.m-toast').length, title: t && t.querySelector('.m-toast__title').textContent, tone: t && t.dataset.tone, role: t && t.getAttribute('role'), live: r && r.getAttribute('aria-live'), regionRole: r && r.getAttribute('role') }; })()`);
+    check('toast：点击演示按钮出现通知（aria-live 区域）', toast1.count === 1 && toast1.title === '已保存' && toast1.tone === 'success' && toast1.role === 'status' && toast1.live === 'polite', JSON.stringify(toast1));
+    await evalJS(`document.querySelector('.m-toast [data-part="close-trigger"]').click()`);
+    await wait(700);
+    const toastAfter = await evalJS(`document.querySelectorAll('.m-toast').length`);
+    check('toast：关闭按钮可移除通知', toastAfter === 0, `剩下 ${toastAfter}`);
+
+    /* ---------- 通知生命周期：合并 / 上限 / 自动消失 / 悬停暂停 / 撤销 / 静音 ---------- */
+    const toastInfo = () => evalJS(`[...document.querySelectorAll('.m-toast')].map(t => { const r = t.getBoundingClientRect(); return { title: t.querySelector('.m-toast__title')?.textContent || '', desc: t.querySelector('.m-toast__desc')?.textContent || '', state: t.dataset.state, paused: t.hasAttribute('data-paused'), tone: t.dataset.tone, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), action: t.querySelector('[data-part="action-trigger"]')?.textContent || '', actionHidden: t.querySelector('[data-part="action-trigger"]')?.hidden }; })`);
+
+    await evalJS(`for (let i = 0; i < 4; i++) window.MonetKit.toast({ title: '重复通知', description: '同文案只留一张', tone: 'info', duration: 1400 }); 'ok'`);
+    await wait(200);
+    const dedupe = await toastInfo();
+    check('通知去重：连续 4 次同文案只保留 1 张', dedupe.length === 1 && dedupe[0].title === '重复通知', `count=${dedupe.length}`);
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(700);
+
+    await evalJS(`['A', 'B', 'C', 'D'].forEach(x => window.MonetKit.toast({ title: '上限 ' + x, description: '上限演示', tone: 'info', duration: 1300 })); 'ok'`);
+    await wait(600);
+    const capped = await toastInfo();
+    await wait(4000);
+    const drained = await toastInfo();
+    const cappedTitles = capped.map(t => t.title).join(' / ');
+    check('通知溢出（AntD 式）：4 连发只留最新 3 张，最早的被顶掉、不排队', capped.length === 3 && cappedTitles === '上限 D / 上限 C / 上限 B', `同时 ${capped.length} 张：${cappedTitles}`);
+    const stackOk = capped.length === 3
+      && capped.every((t, i) => i === 0 || capped[i - 1].top - t.bottom >= 6)
+      && capped.every(t => t.top >= 0 && t.bottom <= 1000 && t.left >= 0 && t.right <= 1440)
+      && capped[0].bottom > capped[1].bottom && capped[1].bottom > capped[2].bottom;
+    check('通知逐行堆叠：3 行互不重叠、新卡片贴角、旧卡片上移、都在视口内', stackOk, JSON.stringify(capped.map(t => [t.title, t.top, t.bottom])));
+    check('通知生命周期：3 张（含被顶掉后新上屏的）全部自动消失（无滞留）', drained.length === 0, `约 4.6 秒后剩 ${drained.length} 张`);
+
+    /* ---------- 通知历史：被顶掉的进历史、可回看、可销项 ---------- */
+    const histState = await evalJS(`(() => { const h = window.MonetKit.toastHistory(); const a = h.entries.find(e => e.title === '上限 A'); const d = h.entries.find(e => e.title === '上限 D'); return { pendingBefore: h.pending, aOutcome: a && a.outcome, aDone: a && a.done, dOutcome: d && d.outcome, total: h.entries.length, badge: document.querySelector('[data-history-count]').textContent, badgeHidden: document.querySelector('[data-history-count]').hidden }; })()`);
+    check('通知历史：被顶掉的那条 outcome=evicted、待销项计数与顶栏徽标同步', histState.aOutcome === 'evicted' && histState.aDone === false && histState.dOutcome === 'closed' && histState.pendingBefore >= 1 && histState.badgeHidden === false && +histState.badge === histState.pendingBefore, JSON.stringify(histState));
+
+    await evalJS(`document.getElementById('btnToastHistory').click(); 'ok'`);
+    await wait(350);
+    const histOpen = await evalJS(`(() => { const d = document.getElementById('dlg-history'); const rows = [...d.querySelectorAll('.hist__item')]; const pend = rows.filter(r => r.dataset.pending === 'true'); return { open: d.dataset.state === 'open', rows: rows.length, pendingRows: pend.length, titles: rows.map(r => r.querySelector('.hist__title').textContent), toggles: rows.every(r => !!r.querySelector('[data-hist-toggle]')), summary: d.querySelector('[data-history-summary]').textContent.replace(/\\s+/g, ' ').trim(), firstPending: pend[0] && pend[0].querySelector('.hist__title').textContent }; })()`);
+    check('通知历史面板：打开后列出记录，被顶掉的标「待销项」并带「销项」按钮', histOpen.open === true && histOpen.rows >= 4 && histOpen.pendingRows >= 1 && histOpen.titles.includes('上限 A') && histOpen.toggles === true && histOpen.firstPending === '上限 A' && histOpen.summary.includes('待销项'), JSON.stringify({ open: histOpen.open, rows: histOpen.rows, pendingRows: histOpen.pendingRows, first: histOpen.firstPending, summary: histOpen.summary.slice(0, 48) }));
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/09-history.png'));
+
+    await evalJS(`document.querySelector('.hist__item[data-pending="true"] [data-hist-toggle]').click(); 'ok'`);
+    await wait(250);
+    const histAfterOne = await evalJS(`(() => { const h = window.MonetKit.toastHistory(); const a = h.entries.find(e => e.title === '上限 A'); const row = document.querySelector('.hist__item[data-hist-id="' + a.id + '"]'); return { done: a.done, pending: h.pending, rowDone: row && row.dataset.done, rowPending: row && row.dataset.pending, togglePressed: row && row.querySelector('[data-hist-toggle]').getAttribute('aria-pressed'), toggleText: row && row.querySelector('[data-hist-toggle]').textContent.trim(), badge: document.querySelector('[data-history-count]').textContent, badgeHidden: document.querySelector('[data-history-count]').hidden }; })()`);
+    check('销项：单条标记已处理，待销项与徽标同步减少', histAfterOne.done === true && histAfterOne.rowDone === 'true' && histAfterOne.rowPending === 'false' && histAfterOne.togglePressed === 'true' && histAfterOne.toggleText === '已销项' && (histAfterOne.badgeHidden || +histAfterOne.badge === histAfterOne.pending), JSON.stringify(histAfterOne));
+
+    await evalJS(`document.getElementById('histAllDone').click(); 'ok'`);
+    await wait(200);
+    const histAllDone = await evalJS(`(() => { const h = window.MonetKit.toastHistory(); return { pending: h.pending, allDone: h.entries.every(e => e.done), badgeHidden: document.querySelector('[data-history-count]').hidden }; })()`);
+    check('全部销项：待销项清零、顶栏徽标隐藏', histAllDone.pending === 0 && histAllDone.allDone === true && histAllDone.badgeHidden === true, JSON.stringify(histAllDone));
+
+    await evalJS(`document.getElementById('histClear').click(); 'ok'`);
+    await wait(200);
+    const histCleared = await evalJS(`(() => { const h = window.MonetKit.toastHistory(); const d = document.getElementById('dlg-history'); return { entries: h.entries.length, listText: d.querySelector('[data-history-list]').textContent.replace(/\\s+/g, ' ').trim().slice(0, 40) }; })()`);
+    check('清空已销项：历史列表清空并显示空态', histCleared.entries === 0 && histCleared.listText.includes('还没有通知记录'), JSON.stringify(histCleared));
+    await pressKey('Escape', 'Escape', 27);
+    await wait(250);
+
+    await evalJS(`window.MonetKit.toast({ title: '悬停暂停', description: '移上去计时停住', tone: 'info', duration: 700 }); 'ok'`);
+    await wait(200);
+    const tHover = (await toastInfo())[0];
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tHover.x, y: tHover.y });
+    await wait(250);
+    const hovered = (await toastInfo())[0];
+    await wait(1000);
+    const stillHovered = (await toastInfo())[0];
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
+    await wait(650);
+    const resumed = await toastInfo();
+    await wait(1100);
+    const afterResume = await toastInfo();
+    check('通知悬停暂停：超时仍保留，移开后继续计时并消失', !!hovered && hovered.paused === true && !!stillHovered && resumed.length === 1 && resumed[0].paused === false && afterResume.length === 0, JSON.stringify({ paused: hovered && hovered.paused, stillHovered: !!stillHovered, resumedPaused: resumed[0] && resumed[0].paused, after: afterResume.length }));
+
+    await evalJS(`window.__undone = 0; window.MonetKit.toast({ title: '已删除一项', description: '演示撤销', tone: 'info', action: { label: '撤销', onClick: () => { window.__undone++; } } }); 'ok'`);
+    await wait(250);
+    const withAction = (await toastInfo())[0];
+    await evalJS(`document.querySelector('.m-toast [data-part="action-trigger"]').click(); 'ok'`);
+    await wait(700);
+    const undoState = await evalJS(`({ undone: window.__undone, left: document.querySelectorAll('.m-toast').length })`);
+    check('可撤销通知：action 按钮触发回调并收起卡片', !!withAction && withAction.action === '撤销' && withAction.actionHidden === false && undoState.undone === 1 && undoState.left === 0, JSON.stringify({ action: withAction && withAction.action, undoState }));
+
+    await evalJS(`document.getElementById('btnToastMute').click(); 'ok'`);
+    await wait(120);
+    const muteOn = await evalJS(`(() => { const b = document.getElementById('btnToastMute'); return { pressed: b.getAttribute('aria-pressed'), muted: window.MonetKit.toastsMuted(), text: b.textContent.trim() }; })()`);
+    await evalJS(`window.MonetKit.toast({ title: '静音中 A', duration: 600 }); window.MonetKit.toast({ title: '静音中 B', duration: 600 }); 'ok'`);
+    await wait(200);
+    const whileMuted = await toastInfo();
+    const mutedHistory = await evalJS(`(() => { const h = window.MonetKit.toastHistory(); return { muted: h.entries.filter(e => e.outcome === 'muted').length, pending: h.pending, lastTwo: h.entries.slice(0, 2).map(e => e.title) }; })()`);
+    const muteLabel = await evalJS(`document.getElementById('btnToastMute').textContent.trim()`);
+    await evalJS(`document.getElementById('btnToastMute').click(); 'ok'`);
+    await wait(350);
+    const afterUnmute = await toastInfo();
+    const muteOff = await evalJS(`(() => { const b = document.getElementById('btnToastMute'); return { pressed: b.getAttribute('aria-pressed'), muted: window.MonetKit.toastsMuted(), text: b.textContent.trim() }; })()`);
+    check('暂时屏蔽：静音期间不弹新卡片、计数，并记入历史待销项', muteOn.pressed === 'true' && muteOn.muted === true && whileMuted.length === 0 && muteLabel.includes('未显示 2') && mutedHistory.muted === 2 && mutedHistory.pending === 2, JSON.stringify({ muteOn: muteOn.text, whileMuted: whileMuted.length, muteLabel, mutedHistory }));
+    check('解除静音：恢复并汇总被抑制的条数', muteOff.pressed === 'false' && afterUnmute.length === 1 && afterUnmute[0].title === '静音结束' && afterUnmute[0].desc.includes('2 条'), JSON.stringify({ muteOff: muteOff.text, after: afterUnmute.map(t => t.title + ' / ' + t.desc) }));
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click()); 'ok'`);
+    await wait(700);
+
+
+    /* ---------- 对话框 ---------- */
+    await evalJS(`document.querySelector('[data-m-dialog-open="dlg-demo"]').click()`);
+    await wait(300);
+    const dlgOpen = await evalJS(`(() => { const d = document.getElementById('dlg-demo'); const c = d.querySelector('[data-part="content"]'); const a = document.activeElement; return { hidden: c.hidden, state: d.dataset.state, role: c.getAttribute('role'), modal: c.getAttribute('aria-modal'), labelledby: c.getAttribute('aria-labelledby'), describedby: c.getAttribute('aria-describedby'), titleId: d.querySelector('[data-part="title"]').id, focusInside: c.contains(a) }; })()`);
+    check('对话框：打开后 role=dialog、aria-modal、标题/描述关联、焦点进入', dlgOpen.hidden === false && dlgOpen.state === 'open' && dlgOpen.role === 'dialog' && dlgOpen.modal === 'true' && dlgOpen.labelledby === dlgOpen.titleId && !!dlgOpen.describedby && dlgOpen.focusInside, JSON.stringify(dlgOpen));
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/04-dialog.png'));
+    await pressKey('Escape', 'Escape', 27);
+    await wait(300);
+    const dlgClosed = await evalJS(`(() => { const d = document.getElementById('dlg-demo'); const c = d.querySelector('[data-part="content"]'); const a = document.activeElement; return { hidden: c.hidden, state: d.dataset.state, focusBack: a && a.getAttribute('data-m-dialog-open') === 'dlg-demo' }; })()`);
+    check('对话框：Esc 关闭并归还焦点到触发按钮', dlgClosed.hidden === true && dlgClosed.state === 'closed' && dlgClosed.focusBack === true, JSON.stringify(dlgClosed));
+
+    await evalJS(`document.querySelector('[data-m-dialog-open="dlg-demo"]').click()`);
+    await wait(250);
+    await evalJS(`document.querySelector('#dlg-demo [data-m-dialog-confirm]').click()`);
+    await wait(500);
+    const dlgConfirm = await evalJS(`({ hidden: document.querySelector('#dlg-demo [data-part="content"]').hidden, toast: document.querySelector('.m-toast__title')?.textContent })`);
+    check('对话框：确认按钮关闭并触发演示 toast', dlgConfirm.hidden === true && dlgConfirm.toast === '已删除「旧工作区」', JSON.stringify(dlgConfirm));
+    await evalJS(`[...document.querySelectorAll('.m-toast [data-part="close-trigger"]')].forEach(b => b.click())`);
+    await wait(600);
+
+    /* ---------- 菜单 ---------- */
+    await evalJS(`document.querySelector('[data-m-menu] [data-part="trigger"]').click()`);
+    await wait(250);
+    const menuOpen = await evalJS(`(() => { const m = document.querySelector('[data-m-menu]'); const c = m.querySelector('[data-part="content"]'); return { hidden: c.hidden, role: c.getAttribute('role'), expanded: m.querySelector('[data-part="trigger"]').getAttribute('aria-expanded'), firstHighlight: !!c.querySelector('[data-highlighted]') }; })()`);
+    check('菜单：打开后 role=menu、aria-expanded=true', menuOpen.hidden === false && menuOpen.role === 'menu' && menuOpen.expanded === 'true', JSON.stringify(menuOpen));
+    await pressKey('ArrowDown', 'ArrowDown', 40);
+    await wait(150);
+    const hi = await evalJS(`document.querySelector('[data-m-menu] [data-highlighted]')?.dataset.value || null`);
+    check('菜单：方向键移动高亮项', hi === 'rename', `highlighted=${hi}`);
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/05-menu.png'));
+    await pressKey('Enter', 'Enter', 13);
+    await wait(450);
+    const menuAfter = await evalJS(`({ hidden: document.querySelector('[data-m-menu] [data-part="content"]').hidden, toast: document.querySelector('.m-toast__title')?.textContent })`);
+    check('菜单：Enter 选择后收起并派发 m-select → toast', menuAfter.hidden === true && menuAfter.toast === '已选择：重命名', JSON.stringify(menuAfter));
+
+    /* ---------- 工具提示（键盘聚焦；先滚入视口，Zag 在滚动时会关闭提示） ---------- */
+    await wait(250);
+    await evalJS("document.documentElement.style.scrollBehavior = 'auto'; 'ok'");
+    await pressTab();
+    await wait(260);
+    await evalJS("document.querySelector('[data-m-tooltip] [data-part=\"trigger\"]').scrollIntoView({ block: 'center' }); 'ok'");
+    await wait(180);
+    await evalJS("document.querySelector('[data-m-tooltip] [data-part=\"trigger\"]').focus(); 'ok'");
+    await wait(320);
+    const tipOpen = await evalJS(`(() => { const t = document.querySelector('[data-m-tooltip]'); const c = t.querySelector('[data-part="content"]'); const b = t.querySelector('[data-part="trigger"]'); return { hidden: c.hidden, role: c.getAttribute('role'), text: c.textContent.trim(), describedby: b.getAttribute('aria-describedby'), focused: document.activeElement === b }; })()`);
+    check('工具提示：键盘聚焦后出现（role=tooltip + aria-describedby）', tipOpen.hidden === false && tipOpen.role === 'tooltip' && tipOpen.text.includes('复制') && !!tipOpen.describedby && tipOpen.focused, JSON.stringify(tipOpen));
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/06-tooltip.png'));
+    await pressKey('Escape', 'Escape', 27);
+    await wait(250);
+    const tipClosed = await evalJS(`document.querySelector('[data-m-tooltip] [data-part="content"]').hidden`);
+    check('工具提示：Esc 关闭', tipClosed === true);
+
+    /* ---------- 标签页 ---------- */
+    await evalJS(`document.querySelector('[data-m-tabs] [data-part="trigger"][data-value="tokens"]').click()`);
+    await wait(250);
+    const tabsState = await evalJS(`(() => { const t = document.querySelector('.m-demo-tabs, .m-tabs'); const trig = t.querySelector('[data-part="trigger"][data-value="tokens"]'); const panels = [...t.querySelectorAll('[data-part="content"]')].map(p => ({ v: p.dataset.value, hidden: p.hidden })); return { selected: trig.getAttribute('aria-selected'), panels }; })()`);
+    check('标签页：点击切换 aria-selected 与面板显隐', tabsState.selected === 'true' && tabsState.panels.find(p => p.v === 'tokens').hidden === false && tabsState.panels.find(p => p.v === 'overview').hidden === true, JSON.stringify(tabsState));
+
+    /* ---------- 对话框式自检面板 ---------- */
+    await evalJS(`document.getElementById('btnAudit').click()`);
+    await wait(350);
+    const auditPanel = await evalJS(`(() => { const d = document.getElementById('dlg-audit'); return { open: d.dataset.state === 'open', summary: d.querySelector('[data-audit-summary]').textContent.replace(/\\s+/g, ' ').trim(), items: d.querySelectorAll('.audit__item').length, failed: d.querySelectorAll('.audit__item[data-pass="false"]').length }; })()`);
+    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 18 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/07-audit.png'));
+    await pressKey('Escape', 'Escape', 27);
+    await wait(250);
+
+    /* ---------- 角色表对话框 ---------- */
+    await evalJS(`document.getElementById('btnRoles').click()`);
+    await wait(350);
+    const rolesPanel = await evalJS(`(() => { const d = document.getElementById('dlg-roles'); return { open: d.dataset.state === 'open', cells: d.querySelectorAll('.role').length, meta: d.querySelector('[data-roles-meta]').textContent }; })()`);
+    check('角色表：49 个角色带色块与 hex', rolesPanel.open === true && rolesPanel.cells === 49, `${rolesPanel.cells} | ${rolesPanel.meta}`);
+    if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/08-roles.png'));
+    await pressKey('Escape', 'Escape', 27);
+    await wait(250);
+
+    /* ---------- 布局与溢出 ---------- */
+    const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);
+    check('桌面 1440 宽无横向溢出', layout.sw <= layout.iw + 1, JSON.stringify(layout));
+
+    /* ---------- 控制台错误 ---------- */
+    check('全程无 console / runtime 错误', errors.length === 0, errors.slice(0, 3).join(' || ').slice(0, 300));
+
+  } catch (e) {
+    failed++;
+    console.error('FATAL', e && e.stack || e);
+    results.push({ name: 'FATAL', ok: false, detail: String(e && e.message || e) });
+  } finally {
+    console.log(`\n${results.filter(r => r.ok).length}/${results.length} 通过，${failed} 失败`);
+    try { cdp.close(); } catch (e) {}
+    try { child.kill(); } catch (e) {}
+    try { srv.close(); } catch (e) {}
+    try { fs.rmSync(userDir, { recursive: true, force: true }); } catch (e) {}
+    process.exit(failed ? 1 : 0);
+  }
+})();

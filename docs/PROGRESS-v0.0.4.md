@@ -1,0 +1,154 @@
+# 进度对照：Monet UI Kit ×《前端交互动作 · 数据类型 · 组件映射 v0.0.4》
+
+> 基线文档：`C:/Users/x2891/WorkBuddy/2026-12-19-12-56-53/前端交互动作-数据类型-组件映射-v0.0.4.md`（515 行；下称 v0.0.4）
+> 相关：`monet-glass-shell/docs/REQ-ALIGNMENT-v0.0.4.md`（壳项目对同一文档的 R1–R16 取舍）
+> 当前版本：Monet UI Kit **v0.2.2**（2026-12-25）
+> 原则（沿用 v0.0.4 自己写的）：**完整性 ≠ 每项都实现；每项必须「已实现 + 证据」或「N/A + 理由」**。不做假状态、不凑清单。
+
+图例：✅ 已做到（带证据） · ◐ 部分 · ○ 未开始 · — N/A（写理由）
+
+---
+
+## 1. 我们现在在哪
+
+v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状态）里，**这个仓库目前只负责「组件层」**：给壳项目提供一套有标准、有行为、有主题令牌的原生 HTML 标准件。壳层的路由、持久化、撤销栈、命令面板属于里程碑 M4（并入 `monet-glass-shell` 时做），不在本仓库假装已完成。
+
+| 层 | 现状 |
+|---|---|
+| 标准件（12 张样例 + 卡面样式） | ✅ 按钮 / 图标按钮 / 卡面 `.m-card` / 徽标 / 输入框 / 开关 / 滑杆 / 选择器 / 标签页 / 下拉菜单 / 工具提示 / 确认对话框 / 通知 `MonetKit.toast` |
+| 主题运行时 | ✅ 种子 + 风格 + 明暗 + 对比度 → 49 个 `--md-sys-color-*`；alpha / blur / radius 材质变量；壁纸取色；风格/明暗可切 |
+| 行为与无障碍内核 | ✅ 6 类交给 Zag（dialog / menu / select / tabs / tooltip / toast）；原生控件零 JS 或极少增强；统一 focus-visible；reduced-motion |
+| 标准强制手段 | ✅ 图鉴样例 + `snippets.js` 唯一真源 + 18 条契约自检（含反例）+ `AGENTS.md` + 53 项无头回归 + 472,593 条 core 不变量 |
+| 反馈生命周期（v0.1.2 定稿） | ✅ 通知默认 2.6–5.2 秒自动消失、上限 12 秒、同文案合并、最多 3 行逐行堆叠；第 4 张起顶掉最早一张（AntD 式，不排队）；悬停/聚焦暂停、action 撤销、静音 60 秒并汇总；被顶掉 / 静音期间 / 错误级进「通知历史」待销项（可单条 / 全部销项、清空已销项） |
+| 逐控件对比度求解（M2） | ◐ **首版已接入**：可见 `.m-card` 玻璃面由皮肤驱动采样→合成→求解→写回（`--m-skin-bg` + 局部 role 覆盖）；浮层（dialog / menu / select / toast / tooltip）仍走静态令牌，未求解 → M3 |
+| 皮肤驱动（v0.2.0） | ✅ `core.js` 零 DOM 求解（472,593 断言）+ `skin.js` 采样/写回 + 自动抬升开关 + 求解报告弹窗；hover 染色改「远离文字」方向（对比度只升不降）；卡面消费 `--m-skin-bg/--m-skin-border` |
+| 壁纸与可读性收尾（v0.2.1） | ✅ 换壁纸 / 恢复默认（导入自动取色 + 按平均亮度自适应面纱 `--m-scrim-pct` ≤86% + 求解重算；拖入页面亦可）；滚动条改 `--m-scrollbar-thumb` 跟随日 / 夜；README 补充 alpha / blur 说明 |
+| 候选种子与滚动条加固（v0.2.2） | ✅ 种子色块改为当前壁纸量化出的 4 个候选（推荐项在前，换壁纸 / 恢复默认 / 从壁纸取色 / 重置主题都重算并高亮）；滚动条改 3 个实色根级内联令牌（thumb / track / hover），不再用 color-mix / 半透明；build 自动给 index.html 资源加 `?v=version` 破缓存 |
+| 壳层能力（路由/持久化/撤销栈/命令面板/任务中心） | ○ 未开始（M4）；任务中心/协作/账号在单用户本地模板里 — N/A |
+
+## 2. v0.0.4 §10 施工清单 × 本仓库
+
+| 条目 | 判定 | 证据 / 缺口 / 理由 |
+|---|---|---|
+| S1-2 动作可逆性登记 | ◐ | 承接件已有：可撤销 Toast（`action: { label, onClick }`，6 秒窗口）+ 确认对话框（`data-m-dialog-confirm`）；缺「每个业务动作标注可撤销/可补偿/不可逆」的登记表（属壳层数据/动作设计） |
+| S1-3 状态适用性矩阵 | ◐ | README 标准件表 + 每张样例的规则已列变体/尺寸/状态；缺按 v0.0.4 三组状态轴逐族写「适用 / 不适用 + 理由」的契约表 → 放进 M3 的 `COMPONENT-CONTRACT.md` |
+| S1-4 权限与禁用可达性 | ◐ / — | 禁用有样式 + `disabled` + `aria-busy`；禁用「原因」未强制（title/邻近说明）→ 加断言；权限/只读分级在单用户本地 — N/A |
+| S1-5 反馈与任务边界 | ◐ | 通知已按「不阻断、有生命周期、可暂屏蔽」实现；错误色 + 图标 + 角色不止靠颜色。缺：按「风险 × 范围 × 阻断性」选 Toast/Banner/Modal 的组件选择表；任务中心 — N/A（当前全同步、无长任务） |
+| S1-6 URL 状态白名单 | ○ | 壳层（M4，对应壳项目 R9/Q40） |
+| S2-1 状态来源登记表 | ○ | 壳层（theme 状态现在纯内存，不落盘）；M4 随持久化一起做 owner/生命周期/清理 |
+| S2-2 空值与引用规范 | — | 组件层不持有业务数据；表单控件只透传原生 `value/disabled`；业务侧在壳层定 |
+| S2-3 稳定身份与选择不变量 | ◐ | select / menu / tabs 的 `value` 非空且唯一由契约自检断言；业务列表稳定 ID — 壳层 |
+| S2-4 Schema / 配置体系 | ○ | 壳层（theme state 的版本/迁移/导入导出）；M4 |
+| S2-5 组件 API 契约 | ◐ | `snippets.js`（唯一写法）+ README 标准件表 + 断言；缺正式 API 表（受控/非受控、事件 detail、禁用/只读语义）→ M3 |
+| S2-6 数据访问与错误契约 | — | 本仓库无数据访问；壳层网络/存储错误模型另立 |
+| S2-7 设计令牌与组合 | ✅ / ◐ | 颜色 49 角色、材质、字号阶、间距阶、z-index、speed/ease 全部令牌化：`kit.css` 原始字号 0、数字 z-index 0（构建扫描 + 自检第 18 条强制），padding/margin/gap 间距令牌 37 处（kit）+ 65 处（page）；缺密度与完整动效阶 → 后续 |
+| S2-8 流式事件协议 | — | 非流式模板 |
+| S3-1 App Shell | ○ | 图鉴有侧栏/顶栏演示，但真实壳（路由、面包屑、PageHeader、深链接）在 M4 |
+| S3-2 身份与工作区 | — | 单用户本地模板；宿主接账号时走扩展位 |
+| S3-3 本地持久化基座 | ○ | 壳层（M4）；通知静音/暂停等临时态按 §3.5 不落盘（临时 UI 状态，退出清理） |
+| S3-4 数据安全清单 | ◐ | 代码块/示例文本统一 `esc()` 转义（XSS）；无富文本/CSV/上传，其余 — N/A |
+| S3-5 统一任务中心 | — | 当前无长任务；`aria-live` 区域与 toast 生命周期为将来预留 |
+| S3-6 复杂组件等价路径 | — | 无 Canvas/图表类组件 |
+| S3-7 状态实验室 | ○ | 图鉴是静态样例，不能切「空/载/错/只读/异步校验/部分成功」→ M3 做组件状态实验室（R14 的组件版） |
+| S3-8 故障注入面板 | ○ | 未开始；M3 最小版：模拟 toast 失败、字段异步校验失败、静音期间计数溢出 |
+| S3-9 自动化与性能证据 | ✅ / ◐ | build 颜色扫描（0/0）+ 令牌扫描（字号 0 / z-index 0 / coarse 1）+ 18 条自检（含注入坏按钮、注入未达标卡面的必失败反例）+ 53 项无头回归 + 472,593 条 core 不变量 + `file://` 实测 + 巡检截图（含 `s19-skin-report.png`、`s20-custom-wall.png`）；缺视觉回归对比与性能预算 |
+| S3-10 可观测与诊断 | ○ | 未开始（诊断 ID、复制脱敏状态）；M4 之后可选 |
+| R4 反馈套件 | ◐ | ✅ Toast（生命周期 / 合并 / AntD 式顶替 / 暂停 / 静音 / 撤销）+ 通知历史与销项（通知中心最小形态）+ Confirm Dialog；缺 InlineAlert / Banner / Empty / Skeleton / ErrorBlock（带重试）/ 保存四态 → M3 |
+| R5 状态块 | ○ | Empty / Loading / Error / 禁用+原因 / ErrorBoundary → M3 |
+| R6 焦点 / 键盘 / 读屏 | ◐ | Zag 组件键盘完整且 4 条断言覆盖（对话框 Esc+焦点归还、选择器方向键、菜单方向键、工具提示键盘聚焦）；`aria-live` 区域；缺口：tabs 方向键断言、field 的 `aria-invalid`/`aria-describedby` 自动关联、触控热区、全页键盘走查 |
+| R7 触控热区 ≥44px | ✅ / ◐ | `@media (pointer: coarse)` 下 `--m-touch-min: 44px`：按钮 / 图标按钮 / 标签 / 选项最小高、滑杆命中高与滑块、开关尺寸都放大；桌面精细指针仍 28–40px；真机触屏未实测 |
+| R8 设计令牌补齐 | ✅ / ◐ | 同 S2-7（字号 / 间距 / z-index 已强制；密度 / 动效阶待补） |
+| R9 URL 路由 / R10 跨标签 / R11 导入导出 / R12 i18n / R13 命令面板 / R15 撤销栈 | ○ / — | 壳层能力（M4 选做）；i18n 在自用中文模板里 — N/A；导入导出/跨标签为 B 层候选（对应壳项目 R9–R15） |
+| R14 状态实验室 + 故障注入 | ○ | M3 做组件状态切态；故障注入最小版同 M3 |
+| R16 测试分层 | ◐ | 53 项 smoke 不依赖演示文案的只有部分（如角色数 49、样例数 12 仍与图鉴绑定）；自检与构建扫描已数据无关 |
+| 逐控件求解接入（不在 v0.0.4，但为「莫奈主题」承诺） | ✅ / ◐ | v0.2.0 首版：`core.js` + `skin.js` 已解可见 `.m-card`（见 §6）；浮层（dialog / menu / select / toast / tooltip）与真实像素对照 → M3 |
+
+## 3. v0.0.4 §4 反馈闭环 × 通知（v0.1.2 已落地）
+
+| v0.0.4 要求 | v0.1.2 做法 | 证据 |
+|---|---|---|
+| §4.2 非关键结果用 Toast，不阻断 | 右下角 `role=region` + `aria-live=polite`，单条 `role=status` | smoke「toast：点击演示按钮…」 |
+| §4.2 可撤销优先 Undo Toast | `action: { label, onClick }`，点击回调后自动收起；带 action 的通知 6 秒窗口、不与其它通知合并 | smoke「可撤销通知…」 |
+| §4.6 防重 / 不堆屏 | 同文案 600ms 内连点 + 存活期间自动合并；最多同时 3 行逐行堆叠，第 4 张起顶掉最早一张（AntD 式，不排队、新通知立刻上屏）；被顶掉的记入历史待销项 | smoke「通知去重…」「通知溢出…」「通知生命周期…」 |
+| §4.8 可访问 | 图标 + 文案 + `aria-live`；关闭按钮 `aria-label`；动作按钮是原生 `button`；`prefers-reduced-motion` 关闭动画 | 自检 `toast-lifecycle`；kit.css 动效段 |
+| 生命周期 | 默认：success 2.6s / info 3.0s / warning 4.2s / error 5.2s；带 action 6s；`duration` 强制夹在 1.2–12s；悬停/聚焦暂停（Zag 区指针 + 焦点暂停），移开继续计时 | smoke「通知悬停暂停…」 |
+| 暂时屏蔽 | 顶栏「静音通知」→ `MonetKit.muteToasts(60000)`；期间新通知不弹并计数，按钮显示「已静音 · 未显示 N」，恢复时汇总一张「静音结束」 | smoke「暂时屏蔽…」「解除静音…」 |
+| 多卡片排布 | 三行逐行堆叠：新卡片贴右下角、旧卡片上移（Zag 变量 translate/scale/z-index/height/opacity + 300ms 过渡）；队列顺序或高度变化后每张卡片重算偏移 | smoke「通知逐行堆叠…」 |
+| 溢出与历史（v0.1.2） | AntD 式顶掉最早一张（不排队）；被顶掉 / 静音期间 / 错误级通知默认「待销项」；顶栏「通知历史」徽标 + 历史弹窗：单条销项（可反悔）、全部销项、清空已销项；`MonetKit.toastHistory() / setToastDone() / resolveAllToasts() / clearResolvedToasts()`；仅本次会话内存（≤60 条，不落盘） | smoke「通知历史…」「销项…」「全部销项…」「清空已销项…」「暂时屏蔽…」 |
+| 语义边界 | toast 不当常驻日志：持续可见错误应进页面内（行内/Banner/状态块）；已写入 `AGENTS.md` 与 AI 约定第 7 条 | `src/snippets.js` |
+
+## 4. 下一里程碑（建议顺序）
+
+| 里程碑 | 内容（对应 v0.0.4 条目） | 完成判据（DoD） |
+|---|---|---|
+| **M2 · 让莫奈主题闭环**（v0.2.0 首版完成） | 皮肤驱动接口：标准件卡面写 `--m-skin-bg` + 局部 `--md-sys-color-*`；`core.js` 零 DOM；采样→合成→抬升；hover 状态层改「远离文字」染色；图鉴主题控制台切到求解器；S2-7/R7/R8 字号/间距/触控/层级令牌化 | 已达成：可见 `.m-card` 全部 ≥4.5:1（模型值）+ 报告/状态行；core 472,593 断言；浮动层求解、真实像素实测留 M3（见 §6） |
+| **M3 · 反馈与状态件补齐**（R4/R5/R6/S1-3/S1-5/S3-7） | Banner/InlineAlert、Empty 模板、Skeleton、ErrorBlock（重试出路）、保存四态指示器、Popover 轻确认、Toast error 带「重试」action；字段 `aria-invalid`/`aria-describedby`；tabs 方向键断言；组件状态实验室（切空/载/错/只读/异步校验）；`COMPONENT-CONTRACT.md`（状态适用性 + API 表） | 每个新件：图鉴样例 + 标准写法 + 自检断言 + smoke 断言 + 负路径；「切状态」可交互复现 |
+| **M4 · 并入壳并做壳层**（S1-6/S2-1/S2-4/S3-1/S3-3/R9/R10/R15） | 并入 `monet-glass-shell` 替换手写控件与演示数据；URL 路由白名单、本地持久化 schema/迁移、外观调参撤销栈（Ctrl+Z）、命令面板 | 原壳 87 smoke + 5279 verify 迁移全绿；键盘完整走通主路径；撤销/恢复可测 |
+| **M5 · 可选增强**（R11/R12/R13/R14 完整版） | 导入预检/差异、i18n 字典、跨标签同步、完整故障注入面板 | 按需再定；不做则写 N/A + 理由 |
+
+## 5. 改动清单（v0.1.1 → v0.1.2）
+
+- `src/kit.js`：toast 重写（`max 3`、时长表 + 1.2–12s 夹取、同文案合并、action 按钮、静音/恢复/抑制计数、`data-paused` 属性随 group 上下文更新——修了「悬停暂停不生效」）；新增 `muteToasts / unmuteToasts / toastsMuted`；图标表 +bell / bell-off。
+- `src/gallery.js`：通知样例加「可撤销通知」与生命周期说明；顶栏静音按钮事件同步（`aria-pressed`、图标、`已静音 · 未显示 N`）。
+- `src/audit.js`：第 15 条断言 `toast-lifecycle`。
+- `src/snippets.js`：通知标准写法（action / duration / mute）+ AI 约定第 7 条反馈规则。
+- `styles/kit.css`：通知动作按钮尺寸、通知入场动画。
+- `test/smoke.js`：+7 条（去重、上限、自动消失、悬停暂停、撤销、静音、解除静音），共 34 项。
+
+### v0.1.2 补记（AntD 式溢出 + 通知历史）
+
+- `src/kit.js`：溢出改 AntD 式（`order` 记创建顺序，满 3 张先 `store.remove` 最早一张再创建，不排队）；通知历史（`outcome`: shown / closed / evicted / muted / action，`done`，≤60 条）；`toastHistory() / setToastDone() / resolveAllToasts() / clearResolvedToasts()`；被顶掉 / 静音 / 错误级默认待销项；`action` 点击记 `action` 且自动销项；图标 +history。
+- `src/gallery.js` + `index.html` + `styles/page.css`：顶栏「通知历史」徽标（待销项数）；`#dlg-history` 弹窗（摘要、记录列表、单条销项 / 全部销项 / 清空已销项、空态）；通知样例规则与说明更新。
+- `src/audit.js`：第 16 条断言 `toast-history`；`src/snippets.js`：通知标准写法与 AI 约定第 7 条同步；`test/smoke.js`：+5 条（AntD 顶替、历史上报与徽标、历史面板、单条销项、全部销项/清空），共 40 项。
+
+### v0.2.1 补记（壁纸导入 + 滚动条跟随主题）
+
+- `src/wallpaper.js`：从「只画默认渐变」改为来源状态机（default / image）；`drawWallpaper()` 按当前来源重画（resize 不丢自定义图）；`drawWallpaperImage(canvas, img, name)`、`resetWallpaper(canvas)`、`wallpaperLum(canvas)`；`dataset.wall / wallName / wallRev`。
+- `src/theme.js`：`state.wallLum` + `setWall(lum)`；`scrim()` 在深色且亮壁纸时按 `(lum−0.10)/lum` 加厚（上限 0.86），浅色固定 0.68；`apply()` 写 `--m-scrim-pct`。`skin.js` 采样签名加入 `theme.scrim()` 与 `dataset.wallRev`（换图即重算）。
+- `src/gallery.js` + `index.html`：控制台加「换壁纸」「恢复默认壁纸」+ 隐藏 file input + 拖拽进页面；导入后自动取色、重算角色、重解可见卡面、toast 汇报（种子 / 可见面 / 面纱 %）；meta 显示 `壁纸：名称（本次会话）`。
+- `styles/kit.css` / `page.css`：`.m-scrim` 读 `--m-scrim-pct`（去掉 `[data-m-mode=light]` 特例）；滚动条用 `--m-scrollbar-thumb`（根级 `color-mix(outline 62%, transparent)`）+ `scrollbar-color` + `::-webkit-scrollbar-*`，不再出现日间黑色滚动条；`.console__wall` 样式。
+- `test/smoke.js`：+4 条（导入壁纸→自定义画布/名称/自动取色；亮壁纸→面纱加厚 + 求解仍 ≥4.5；恢复默认→渐变/默认种子/32% 面纱；滚动条深/浅 scrollbar-color 不同且日间非黑），共 52 项。
+- 说明：自定义壁纸只存本次会话内存（刷新回默认）；≤24 MB、`image/*` 校验 + 解码失败 toast；不做持久化（M4 本地存储）。
+
+### v0.2.2 补记（候选种子随壁纸更新 + 滚动条实色加固 + 缓存破版本）
+
+- `src/wallpaper.js`：新增 `extractCandidates(canvas, n=4)`（160×90 采样 → QuantizerCelebi 128 色 → 整图色调 / 主色簇 / 差异色相簇 / ±24°·±48° 变体，推荐项在 [0]）；`extractSeed` 改为候选[0]。
+- `src/gallery.js`：删除固定 6 预设色块；`#seedRow` 改由 `loadCandidates()` 动态渲染 4 个候选（`data-seed`、`aria-pressed`、`title` 带标签），启动即用默认壁纸候选[0] 作种子；换壁纸 / 恢复默认 / 从壁纸取色 / 重置主题都重算候选并选推荐项；`seedCount` 标签「4 / 4」。
+- 滚动条：`theme.apply()` 把 `--m-scrollbar-thumb`（outline）、`--m-scrollbar-thumb-hover`（on-surface-variant）、`--m-scrollbar-track`（surface-container）以 hex 内联写到 `<html>`；`kit.css` 的 `* { scrollbar-color }` 与 `::-webkit-scrollbar-*` 消费这三个实色令牌（实测深 `rgb(145,143,154)/rgb(31,31,37)`、浅 `rgb(119,118,128)/rgb(240,236,244)`），避免半透明 / color-mix 在个别 WebView 的 `scrollbar-color` 里解析失败回退系统黑，也不受卡片局部 `--md-sys-color-*` 覆盖影响。
+- `build.mjs`：自动把 `index.html` 的 `styles/tokens.css / kit.css / page.css / kit.bundle.js` 引用改为 `?v=<package.version>`。
+- `src/main.js`：去掉 `SEEDS`，`window.__seeds = () => gallery.candidates()`。
+- `test/smoke.js`：更新候选种子 / 重置 / 取色 / 导入壁纸 / 恢复默认断言，并新增启动候选校验，共 53 项；core 472,593 不变；自检 18/18。
+- 本文件 + README / AGENTS 同步。
+
+## 6. M2 落地记录（v0.2.0 · 2026-12-25）
+
+**改了什么**
+
+- `src/core.js`（新）：零 DOM 求解核心。`TARGET_CR 4.5`、`TONES / LIGHT_TONES`、`slotAlpha`、`solveBare`、`solveGlass`、`sampleFromData`、`coverRect`、`pickReadable`、`pickPrimary`、`hoverComposite`、`SCRIM_ALPHA`；语义与壳项目 `solveGlass/solveBare` 逐行一致（同 want 公式、同 0.05 步进、同「auto 关不抬升」）。
+- `src/skin.js`（新）：采样画布 200×125（壁纸 blur + cover + 背景色面纱 暗 0.32 / 浅 0.68）→ 视口 ±96px 内的 `.m-card` 逐个 `sampleFromData` → `solveGlass` → 写回 `--m-skin-bg / --m-skin-border / --m-hover-tint` + 局部 `--md-sys-color-{on-surface,on-surface-variant,primary,outline,outline-variant}` + `data-m-solved / data-m-skin-*`；`setAuto()`、`report()`、`m-skin-report`；scroll / resize / 主题变化 rAF 重算。
+- `src/theme.js`：`palette()`（中性板钳制 chroma≤4、中性变体≤12、主色沿用方案 primary 的 hue 且 chroma≥8）、`scrim()`、`hoverTintCss()`。
+- `src/kit.css`：`.m-card` 消费 `--m-skin-bg / --m-skin-border`；hover 染色改 `var(--m-hover-tint, …)`；字号阶（11–19px）、间距阶（2–32px）、z-index 阶、`--m-touch-min: 44px`；`kit.css` 原始 px 字号 0 / 数字 z-index 0；`@media (pointer: coarse)` 热区 ≥44px。`styles/page.css` 同步字号/z-index/间距令牌与报告样式。
+- `src/gallery.js` + `index.html`：控制台状态行（可见面 / 最低比 / 抬升 / 未达标 / 自动抬升）+「自动抬升」开关 +「求解报告」入口（`#dlg-skin`：每面状态、ratio、hover 后、α 请求→实际、tone、B、次级/主色比、4 色块）；`data-skin-name` 命名。
+- `src/audit.js`：第 17 条 `skin-contrast`（已求解 ≥1、全部 ratio ≥4.5、无 fail、求解令牌齐全）、第 18 条 `tokens-scale`（kit.css 原始字号 0、数字 z-index 0、coarse 块 ≥1、令牌存在）；共 18 条。`build.mjs` 同口径扫描注入 `__KIT_AUDIT__`。
+- `src/snippets.js`：AI 约定第 8 条（玻璃面一律 `.m-card`，禁止覆盖求解令牌与手写颜色）。
+
+**证据**
+
+- `node test/core.test.mjs`：**472,593 通过 / 0 失败**。4 个种子 × 浅深 × 62 个 B 样本 × 9 个 α × auto 开关 × 4 个 toneOff：`glass` 35,712 例（其中抬升 3,448、失败分支 3,448、主色回退 24 / 32,264）；`slotAlpha` 端点与界；全部 `ok ⇒ CR ≥ 4.5`、`C = mix(G,B,α)`、`ratio = contrast(F,C)`、抬升 0.05 步进、auto=false 不改 α；`hoverComposite` 下正文/主色/次级对比度只升不降；`sampleFromData` / `coverRect`。
+- `node test/smoke.js`：**48/48 通过**（新增 8 条：首屏求解与状态行、ratio/hover/次级/主色断言、求解令牌写回、报告字段、自动抬升开关同步、求解报告弹窗、滚动后下方卡面重新求解、皮肤自检反例）。
+- 契约自检 **18/18**；颜色字面量扫描 0/0；令牌扫描（kit.css）原始字号 0 / 数字 z-index 0 / coarse 1；`file://` 直开通过。
+- 截图：`shots/s19-skin-report.png`（求解报告弹窗）。
+
+**已知边界（M3 接）**
+
+- 只解页面上的 `.m-card`；**浮层未求解**：dialog / menu / select / tooltip / toast 仍读静态令牌（弹窗背板是 44% 遮罩后的画面、浮层往往压在卡片上，采样模型要另立）。
+- 均值模型：未建模 `backdrop-filter: saturate()`、真实色域、子像素与文本抗锯齿；ratio 是模型值，真实像素测量（截图取色）放进 M3 的验收证据。
+- 图鉴默认壁纸 + α≥0.55 下不触发抬升（默认 12:1 左右）；抬升 / 未达标分支由 core 的 3,448 例覆盖，报告徽标在真实低 α / 亮背景场景才会亮。
+- 求解异步（rAF 一帧）；滑杆下限 0.55 未开放裸文字分支；主题切换瞬间有一帧旧解。
+- 状态层只复算了 outlined/text 按钮与图标按钮的 hover / active（改用远离文字方向的染色）；其他组件的状态层（select 触发器 focus 环、tabs hover 仅变色等）未逐个复算 —— 待 M3 状态实验室统一收口。
+
+**下一步（M3，建议顺序）**
+
+1. 浮层求解 + 真实像素对比度验收（Playwright/Chrome 截图取色，与模型值对账）。
+2. 反馈/状态件：Banner/InlineAlert、Empty、Skeleton、ErrorBlock（带重试）、保存四态、Toast error 重试 action、Popover 轻确认；字段 `aria-invalid/aria-describedby`；tabs 方向键断言。
+3. 组件状态实验室（切空/载/错/只读/异步校验）+ `COMPONENT-CONTRACT.md`（状态适用性 + API 表）。

@@ -1,0 +1,672 @@
+/* Monet UI Kit · 标准件行为层
+   原则：DOM 与样式归你（原生 HTML + CSS 变量），难写的键盘 / 焦点 / 定位逻辑交给 Zag 状态机。 */
+import { VanillaMachine, normalizeProps, spreadProps } from '@zag-js/vanilla';
+import * as dialog from '@zag-js/dialog';
+import * as menu from '@zag-js/menu';
+import * as select from '@zag-js/select';
+import * as tabs from '@zag-js/tabs';
+import * as tooltip from '@zag-js/tooltip';
+import * as toast from '@zag-js/toast';
+
+export const VARIANTS = ['filled', 'tonal', 'outlined', 'text', 'danger'];
+export const SIZES = ['sm', 'md', 'lg'];
+
+const ICONS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  copy: '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  bell: '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
+  'bell-off': '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M8.7 3A6 6 0 0 1 18 8c0 1.8.2 3.2.6 4.3M17 17H4a1 1 0 0 1-.7-1.7C4.6 14 6 12.5 6 8c0-.7.1-1.3.3-1.9M10.3 21a2 2 0 0 0 3.4 0M2 2l20 20"/>',
+};
+
+let uidSeq = 0;
+const uid = prefix => `${prefix}-${++uidSeq}`;
+const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
+
+export function hydrateIcons(scope = document) {
+  scope.querySelectorAll('[data-m-icon]').forEach(el => {
+    const key = el.dataset.mIcon;
+    if (!ICONS[key]) return;
+    if (el.dataset.mIconReady === key) return;
+    el.classList.add('m-icon');
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[key]}</svg>`;
+    el.dataset.mIconReady = key;
+  });
+}
+
+function bindSliders(scope) {
+  scope.querySelectorAll('input[type="range"][data-m-slider]').forEach(inp => {
+    if (inp.dataset.mReady) return;
+    inp.dataset.mReady = '1';
+    const sync = () => {
+      const min = inp.min === '' ? 0 : +inp.min;
+      const max = inp.max === '' ? 100 : +inp.max;
+      const v = +inp.value;
+      const pct = max === min ? 0 : ((v - min) / (max - min)) * 100;
+      inp.style.setProperty('--m-fill', pct.toFixed(1) + '%');
+      const out = inp.closest('.m-slider')?.querySelector('[data-m-slider-output]');
+      if (out) {
+        const digits = +(inp.dataset.decimals ?? 0);
+        const sign = inp.dataset.sign === 'true' && v > 0 ? '+' : '';
+        out.textContent = sign + v.toFixed(digits) + (inp.dataset.suffix || '');
+      }
+    };
+    inp.addEventListener('input', sync);
+    sync();
+  });
+}
+
+function bindDialogs(scope) {
+  scope.querySelectorAll('[data-m-dialog]').forEach(root => {
+    if (root.dataset.mReady) return;
+    root.dataset.mReady = '1';
+    const el = {
+      backdrop: part(root, 'backdrop'),
+      positioner: part(root, 'positioner'),
+      content: part(root, 'content'),
+      title: part(root, 'title'),
+      description: part(root, 'description'),
+      close: part(root, 'close-trigger'),
+    };
+    const machine = new VanillaMachine(dialog.machine, { id: root.id || uid('dialog') });
+    let api;
+    const render = () => {
+      api = dialog.connect(machine.service, normalizeProps);
+      if (el.backdrop) spreadProps(el.backdrop, api.getBackdropProps());
+      if (el.positioner) spreadProps(el.positioner, api.getPositionerProps());
+      spreadProps(el.content, api.getContentProps());
+      if (el.title) spreadProps(el.title, api.getTitleProps());
+      if (el.description) spreadProps(el.description, api.getDescriptionProps());
+      if (el.close) spreadProps(el.close, api.getCloseTriggerProps());
+      root.dataset.state = api.open ? 'open' : 'closed';
+      const anyOpen = !!document.querySelector('[data-m-dialog][data-state="open"]');
+      document.documentElement.classList.toggle('m-modal-open', anyOpen);
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    root.querySelectorAll('[data-m-dialog-close]').forEach(b => {
+      b.addEventListener('click', () => api.setOpen(false));
+    });
+    root.querySelectorAll('[data-m-dialog-confirm]').forEach(b => {
+      b.addEventListener('click', () => {
+        root.dispatchEvent(new CustomEvent('m-confirm', { bubbles: true }));
+        api.setOpen(false);
+      });
+    });
+    root.__kit = {
+      open(opener) {
+        machine.updateProps({ finalFocusEl: opener ? () => opener : undefined });
+        api.setOpen(true);
+      },
+      close: () => api.setOpen(false),
+    };
+  });
+}
+
+function bindMenus(scope) {
+  scope.querySelectorAll('[data-m-menu]').forEach(root => {
+    if (root.dataset.mReady) return;
+    root.dataset.mReady = '1';
+    const trigger = part(root, 'trigger');
+    const positioner = part(root, 'positioner');
+    const content = part(root, 'content');
+    const items = [...root.querySelectorAll('[data-part="item"]')].map(node => ({
+      node,
+      value: node.dataset.value || '',
+      disabled: node.hasAttribute('data-disabled'),
+    }));
+    const separators = [...root.querySelectorAll('[data-part="separator"]')];
+    const machine = new VanillaMachine(menu.machine, {
+      id: uid('menu'),
+      positioning: { placement: root.dataset.placement || 'bottom-start', gutter: 6 },
+      onSelect: details => {
+        root.dispatchEvent(new CustomEvent('m-select', { detail: { value: details.value }, bubbles: true }));
+      },
+    });
+    let api;
+    const render = () => {
+      api = menu.connect(machine.service, normalizeProps);
+      if (trigger) spreadProps(trigger, api.getTriggerProps());
+      if (positioner) spreadProps(positioner, api.getPositionerProps());
+      spreadProps(content, api.getContentProps());
+      items.forEach(({ node, value, disabled }) => {
+        spreadProps(node, api.getItemProps({ value, disabled }));
+      });
+      separators.forEach(node => spreadProps(node, api.getSeparatorProps()));
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    root.__kit = { open: () => api.setOpen(true), close: () => api.setOpen(false) };
+  });
+}
+
+function bindSelects(scope) {
+  scope.querySelectorAll('[data-m-select]').forEach(root => {
+    if (root.dataset.mReady) return;
+    root.dataset.mReady = '1';
+    const label = part(root, 'label');
+    const trigger = part(root, 'trigger');
+    const valueText = part(root, 'value-text');
+    const indicator = part(root, 'indicator');
+    const positioner = part(root, 'positioner');
+    const content = part(root, 'content');
+    const list = part(root, 'list');
+    const options = [...root.querySelectorAll('[data-part="item"]')].map(node => {
+      const item = {
+        value: node.dataset.value || '',
+        label: (node.dataset.label || node.textContent || '').trim(),
+        disabled: node.hasAttribute('data-disabled'),
+      };
+      return { node, item };
+    });
+    const coll = select.collection({
+      items: options.map(o => o.item),
+      itemToValue: item => item.value,
+      itemToString: item => item.label,
+      isItemDisabled: item => !!item.disabled,
+    });
+    const machine = new VanillaMachine(select.machine, {
+      id: root.dataset.id || uid('select'),
+      collection: coll,
+      ...(root.dataset.defaultValue ? { defaultValue: [root.dataset.defaultValue] } : {}),
+      positioning: { placement: root.dataset.placement || 'bottom-start', gutter: 6, sameWidth: true },
+      onValueChange: details => {
+        root.dispatchEvent(new CustomEvent('m-change', { detail: { value: details.value }, bubbles: true }));
+      },
+    });
+    let api;
+    const render = () => {
+      api = select.connect(machine.service, normalizeProps);
+      spreadProps(root, api.getRootProps());
+      if (label) spreadProps(label, api.getLabelProps());
+      spreadProps(trigger, api.getTriggerProps());
+      if (indicator) spreadProps(indicator, api.getIndicatorProps());
+      if (valueText) {
+        spreadProps(valueText, api.getValueTextProps());
+        valueText.textContent = api.valueAsString || root.dataset.placeholder || '请选择';
+      }
+      if (positioner) spreadProps(positioner, api.getPositionerProps());
+      spreadProps(content, api.getContentProps());
+      if (list) spreadProps(list, api.getListProps());
+      options.forEach(({ node, item }) => {
+        spreadProps(node, api.getItemProps({ item }));
+        const text = node.querySelector('[data-part="item-text"]');
+        if (text) spreadProps(text, api.getItemTextProps({ item }));
+        const ind = node.querySelector('[data-part="item-indicator"]');
+        if (ind) spreadProps(ind, api.getItemIndicatorProps({ item }));
+      });
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    root.__kit = {
+      open: () => api.setOpen(true),
+      close: () => api.setOpen(false),
+      setValue: value => api.setValue([value]),
+    };
+  });
+}
+
+function bindTabs(scope) {
+  scope.querySelectorAll('[data-m-tabs]').forEach(root => {
+    if (root.dataset.mReady) return;
+    root.dataset.mReady = '1';
+    const list = part(root, 'list');
+    const triggers = [...root.querySelectorAll('[data-part="trigger"]')].map(node => ({
+      node,
+      value: node.dataset.value,
+    }));
+    const panels = [...root.querySelectorAll('[data-part="content"]')].map(node => ({
+      node,
+      value: node.dataset.value,
+    }));
+    const machine = new VanillaMachine(tabs.machine, {
+      id: uid('tabs'),
+      defaultValue: root.dataset.defaultValue || triggers[0]?.value,
+      onValueChange: details => {
+        root.dispatchEvent(new CustomEvent('m-change', { detail: details, bubbles: true }));
+      },
+    });
+    let api;
+    const render = () => {
+      api = tabs.connect(machine.service, normalizeProps);
+      if (list) spreadProps(list, api.getListProps());
+      triggers.forEach(({ node, value }) => spreadProps(node, api.getTriggerProps({ value })));
+      panels.forEach(({ node, value }) => spreadProps(node, api.getContentProps({ value })));
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    root.__kit = { setValue: value => api.setValue(value) };
+  });
+}
+
+function bindTooltips(scope) {
+  scope.querySelectorAll('[data-m-tooltip]').forEach(root => {
+    if (root.dataset.mReady) return;
+    root.dataset.mReady = '1';
+    const trigger = part(root, 'trigger');
+    const positioner = part(root, 'positioner');
+    const content = part(root, 'content');
+    const machine = new VanillaMachine(tooltip.machine, {
+      id: uid('tooltip'),
+      openDelay: +(root.dataset.openDelay || 240),
+      closeDelay: +(root.dataset.closeDelay || 80),
+      positioning: { placement: root.dataset.placement || 'top', gutter: 8 },
+    });
+    let api;
+    const render = () => {
+      api = tooltip.connect(machine.service, normalizeProps);
+      if (trigger) spreadProps(trigger, api.getTriggerProps());
+      if (positioner) spreadProps(positioner, api.getPositionerProps());
+      spreadProps(content, api.getContentProps());
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    root.__kit = { machine, setOpen: v => api.setOpen(v) };
+  });
+}
+
+const TOAST_TONE_MS = { info: 3000, success: 2600, warning: 4200, error: 5200 };
+const TOAST_ACTION_MS = 6000;
+const TOAST_MIN_MS = 1200;
+const TOAST_MAX_MS = 12000;
+const TOAST_MAX_VISIBLE = 3;
+const TOAST_HISTORY_MAX = 60;
+
+const toastKey = o => (o.action && o.action.label
+  ? `action|${o.id}`
+  : `${o.type || 'info'}|${o.title || ''}|${o.description ?? ''}`);
+
+function createToasts() {
+  /* 上限 3 张：超出进入 store 队列；任何通知都会在 ≤12 秒内消失（悬停/聚焦暂停计时，静音期间不弹出） */
+  const store = toast.createStore({ placement: 'bottom-end', overlap: false, max: 3, gap: 10, offsets: '20px', duration: 3000 });
+  const region = document.createElement('div');
+  region.className = 'm-toaster';
+  region.setAttribute('data-m-toaster', '');
+  document.body.appendChild(region);
+
+  const live = new Map();
+  const recentKeys = new Map();
+  /* AntD 式溢出：order 只记「创建顺序且仍在 store 里」的 id；满了就顶掉 order 最早的那个 */
+  const order = [];
+  let pushSeq = 0;
+  /* 通知历史：被顶掉 / 静音期间 / 已关闭 / 已撤销都留一条，供「通知历史」回看与销项 */
+  const history = [];
+  const historyById = new Map();
+  let gApi;
+  const groupMachine = new VanillaMachine(toast.group.machine, { id: 'm-toaster', store });
+
+  /* 暂时屏蔽（静音）：只活在内存里，到点自动恢复，并把被抑制的条数汇总成一张新通知 */
+  let muteUntil = 0;
+  let muteTimer = null;
+  let suppressed = 0;
+  const isMuted = () => Date.now() < muteUntil;
+
+  const nextId = () => 'toast:' + Date.now().toString(36) + '-' + (++pushSeq);
+
+  function emitHistory() {
+    document.dispatchEvent(new CustomEvent('m-toast-history', {
+      detail: { entries: historyEntries(), pending: pendingCount() },
+    }));
+  }
+
+  function pendingCount() {
+    return history.filter(h => !h.done && (h.outcome === 'evicted' || h.outcome === 'muted' || h.tone === 'error')).length;
+  }
+
+  function historyEntries() {
+    return history.slice().reverse().map(h => ({ ...h }));
+  }
+
+  function trimHistory() {
+    while (history.length > TOAST_HISTORY_MAX) {
+      let idx = history.findIndex(h => h.done || h.outcome === 'closed' || h.outcome === 'action');
+      if (idx < 0) idx = 0;
+      const [gone] = history.splice(idx, 1);
+      historyById.delete(gone.id);
+    }
+  }
+
+  function logHistory(entry) {
+    history.push(entry);
+    historyById.set(entry.id, entry);
+    trimHistory();
+  }
+
+  function markHistory(id, patch) {
+    const h = historyById.get(id);
+    if (!h) return;
+    Object.assign(h, patch);
+    emitHistory();
+  }
+
+  function setDone(id, done = true) {
+    const h = historyById.get(id);
+    if (!h) return false;
+    h.done = !!done;
+    emitHistory();
+    return true;
+  }
+
+  function resolveAll() {
+    let n = 0;
+    for (const h of history) if (!h.done) { h.done = true; n++; }
+    emitHistory();
+    return n;
+  }
+
+  function clearResolved() {
+    let n = 0;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const h = history[i];
+      if (h.done) { historyById.delete(h.id); history.splice(i, 1); n++; }
+    }
+    emitHistory();
+    return n;
+  }
+
+  function emitMute() {
+    document.dispatchEvent(new CustomEvent('m-toast-mute', {
+      detail: { muted: isMuted(), until: muteUntil, suppressed },
+    }));
+  }
+
+  function clearMuteTimer() {
+    if (muteTimer) {
+      clearTimeout(muteTimer);
+      muteTimer = null;
+    }
+  }
+
+  function unmute(source) {
+    const wasMuted = isMuted();
+    clearMuteTimer();
+    muteUntil = 0;
+    const n = suppressed;
+    suppressed = 0;
+    emitMute();
+    if (wasMuted && n > 0 && source !== 'silent') {
+      push({ title: '静音结束', description: `静音期间有 ${n} 条通知未显示。`, tone: 'info', duration: 3200 });
+    }
+  }
+
+  function mute(ms = 60000) {
+    const wait = Math.max(5000, Number(ms) || 60000);
+    clearMuteTimer();
+    muteUntil = Date.now() + wait;
+    suppressed = 0;
+    muteTimer = setTimeout(() => unmute('expired'), wait);
+    emitMute();
+  }
+
+  function mountToast(item, index) {
+    const key = toastKey(item);
+    const el = document.createElement('div');
+    el.className = 'm-toast';
+    el.innerHTML = `
+      <span class="m-toast__ghost" data-ghost="before"></span>
+      <div class="m-toast__inner">
+        <span class="m-toast__icon" data-m-icon="info"></span>
+        <div class="m-toast__text">
+          <p class="m-toast__title" data-part="title"></p>
+          <p class="m-toast__desc" data-part="description"></p>
+        </div>
+        <button type="button" class="m-btn m-toast__action" data-variant="text" data-size="sm" data-part="action-trigger" hidden></button>
+        <button type="button" class="m-icon-btn" data-part="close-trigger" data-size="sm" aria-label="关闭通知"><span class="m-icon" data-m-icon="x"></span></button>
+      </div>
+      <span class="m-toast__ghost" data-ghost="after"></span>`;
+    hydrateIcons(el);
+    const titleEl = el.querySelector('[data-part="title"]');
+    const descEl = el.querySelector('[data-part="description"]');
+    const closeEl = el.querySelector('[data-part="close-trigger"]');
+    const actionEl = el.querySelector('[data-part="action-trigger"]');
+    const ghostBefore = el.querySelector('[data-ghost="before"]');
+    const ghostAfter = el.querySelector('[data-ghost="after"]');
+    const iconEl = el.querySelector('.m-toast__icon');
+    const action = item.action && item.action.label ? item.action : null;
+    const machine = new VanillaMachine(toast.machine, { ...item, parent: groupMachine.service, index });
+    let api;
+    const render = () => {
+      api = toast.connect(machine.service, normalizeProps);
+      spreadProps(el, api.getRootProps());
+      if (api.title) {
+        spreadProps(titleEl, api.getTitleProps());
+        if (titleEl.textContent !== String(api.title)) titleEl.textContent = api.title;
+      }
+      if (api.description) {
+        spreadProps(descEl, api.getDescriptionProps());
+        if (descEl.textContent !== String(api.description)) descEl.textContent = api.description;
+        if (descEl.hidden) descEl.hidden = false;
+      } else {
+        if (!descEl.hidden) descEl.hidden = true;
+        if (descEl.textContent) descEl.textContent = '';
+      }
+      spreadProps(closeEl, api.getCloseTriggerProps());
+      if (action) {
+        spreadProps(actionEl, api.getActionTriggerProps());
+        if (actionEl.textContent !== String(action.label)) actionEl.textContent = action.label;
+        if (actionEl.hidden) actionEl.hidden = false;
+      } else if (!actionEl.hidden) {
+        actionEl.hidden = true;
+      }
+      spreadProps(ghostBefore, api.getGhostBeforeProps());
+      spreadProps(ghostAfter, api.getGhostAfterProps());
+      const type = api.type || 'info';
+      if (el.dataset.tone !== type) el.dataset.tone = type;
+      const iconName = type === 'success' ? 'check' : type === 'error' || type === 'warning' ? 'alert' : 'info';
+      if (iconEl.dataset.mIcon !== iconName) iconEl.dataset.mIcon = iconName;
+      hydrateIcons(el);
+    };
+    machine.start();
+    machine.subscribe(render);
+    render();
+    return { id: item.id, key, el, machine, index, render, stop: () => machine.stop() };
+  }
+
+  const itemSig = (item, index) => [item.paused ? 1 : 0, item.title || '', item.description ?? '', item.type || '', item.duration || 0, index].join('|');
+
+  function sync() {
+    gApi = toast.group.connect(groupMachine.service, normalizeProps);
+    spreadProps(region, gApi.getGroupProps({ label: '通知' }));
+    const list = gApi.getToasts();
+    const seen = new Set();
+    list.forEach((item, index) => {
+      if (!item.id) return;
+      seen.add(item.id);
+      let rec = live.get(item.id);
+      const sig = itemSig(item, index);
+      if (!rec) {
+        rec = mountToast(item, index);
+        rec.sig = sig;
+        live.set(item.id, rec);
+      } else if (rec.sig !== sig) {
+        rec.sig = sig;
+        rec.index = index;
+        rec.machine.updateProps({ ...item, index, parent: groupMachine.service });
+      }
+      const current = region.children[index];
+      if (current !== rec.el) region.insertBefore(rec.el, current || null);
+    });
+    let historyDirty = false;
+    for (const [id, rec] of [...live]) {
+      if (!seen.has(id)) {
+        rec.stop();
+        rec.el.remove();
+        live.delete(id);
+        const oi = order.indexOf(id);
+        if (oi >= 0) order.splice(oi, 1);
+        const h = historyById.get(id);
+        if (h && h.outcome === 'shown') {
+          h.outcome = 'closed';
+          historyDirty = true;
+        }
+      }
+    }
+    if (historyDirty) emitHistory();
+    /* 队列顺序 / 高度数组变化后，每张卡片都要重算 --offset / --index（否则新卡片会叠在同一行） */
+    for (const rec of live.values()) rec.render();
+  }
+
+  groupMachine.start();
+  groupMachine.subscribe(sync);
+  sync();
+
+  function push(opts = {}) {
+    const tone = TOAST_TONE_MS[opts.tone] !== undefined ? opts.tone : 'info';
+    const title = opts.title || '提示';
+    const description = opts.description ?? '';
+    const hasAction = !!(opts.action && typeof opts.action === 'object' && opts.action.label);
+    const plainKey = tone + '|' + title + '|' + description;
+
+    if (isMuted()) {
+      suppressed++;
+      logHistory({ id: nextId(), ts: Date.now(), tone, title, description, outcome: 'muted', done: false });
+      emitMute();
+      emitHistory();
+      return null;
+    }
+    /* 同一文案只留一张：600ms 内的同步连点先看 recentKeys（store 同步回推 live 可能晚一拍），之后看 live 里的同类卡片 */
+    if (!hasAction) {
+      const now = performance.now();
+      for (const [k, v] of recentKeys) if (now - v.at > 2000) recentKeys.delete(k);
+      const recent = recentKeys.get(plainKey);
+      if (recent && now - recent.at < 600) return recent.id;
+      for (const rec of live.values()) if (rec.key === plainKey) return rec.id;
+    }
+
+    /* AntD 式溢出：永远只留最新 3 张，满了先顶掉最早一张（不排队，新通知立刻上屏）；被顶掉的记入历史待销项 */
+    while (order.length >= TOAST_MAX_VISIBLE) {
+      const victimId = order.shift();
+      const hv = historyById.get(victimId);
+      if (hv && hv.outcome === 'shown') hv.outcome = 'evicted';
+      try { store.remove(victimId); } catch (e) { /* 已不存在的 id 直接忽略 */ }
+    }
+
+    const id = nextId();
+    const fallback = hasAction ? TOAST_ACTION_MS : TOAST_TONE_MS[tone];
+    const requested = Number(opts.duration);
+    const duration = Math.min(TOAST_MAX_MS, Math.max(TOAST_MIN_MS, Number.isFinite(requested) && requested > 0 ? requested : fallback));
+    const data = { id, title, description, type: tone, duration, closable: true };
+    if (hasAction) {
+      const userClick = opts.action.onClick;
+      data.action = {
+        label: opts.action.label,
+        onClick: () => {
+          markHistory(id, { outcome: 'action', done: true });
+          if (typeof userClick === 'function') userClick();
+        },
+      };
+    }
+    logHistory({ id, ts: Date.now(), tone, title, description, outcome: 'shown', done: false });
+    const createdId = store.create(data);
+    order.push(createdId);
+    if (!hasAction) recentKeys.set(plainKey, { id: createdId, at: performance.now() });
+    emitHistory();
+    return createdId;
+  }
+
+  return {
+    push, mute, unmute: () => unmute('manual'), isMuted,
+    history: historyEntries,
+    pending: pendingCount,
+    setDone, resolveAll, clearResolved,
+  };
+}
+
+const registry = { toast: null, toastApi: null };
+
+function ensureToasts() {
+  if (!registry.toastApi) {
+    registry.toastApi = createToasts();
+    registry.toast = registry.toastApi.push;
+  }
+  return registry.toastApi;
+}
+
+function ensureDelegation() {
+  if (registry.delegated) return;
+  registry.delegated = true;
+  document.addEventListener('click', ev => {
+    const opener = ev.target.closest('[data-m-dialog-open]');
+    if (opener) {
+      ev.preventDefault();
+      api.openDialog(opener.dataset.mDialogOpen, opener);
+    }
+  });
+}
+
+const api = {
+  version: '0.1.2',
+  start(scope = document) {
+    hydrateIcons(scope);
+    bindSliders(scope);
+    bindDialogs(scope);
+    bindMenus(scope);
+    bindSelects(scope);
+    bindTabs(scope);
+    bindTooltips(scope);
+    ensureDelegation();
+    ensureToasts();
+  },
+  hydrateIcons,
+  openDialog(id, opener) {
+    const root = document.getElementById(id);
+    if (root?.__kit) root.__kit.open(opener || null);
+  },
+  toast(opts) {
+    return ensureToasts().push(opts);
+  },
+  muteToasts(ms = 60000) {
+    ensureToasts().mute(ms);
+    return ms;
+  },
+  unmuteToasts() {
+    if (registry.toastApi) registry.toastApi.unmute();
+  },
+  toastsMuted() {
+    return registry.toastApi ? registry.toastApi.isMuted() : false;
+  },
+  toastHistory() {
+    return { entries: ensureToasts().history(), pending: ensureToasts().pending() };
+  },
+  setToastDone(id, done = true) {
+    return ensureToasts().setDone(id, done);
+  },
+  resolveAllToasts() {
+    return ensureToasts().resolveAll();
+  },
+  clearResolvedToasts() {
+    return ensureToasts().clearResolved();
+  },
+  dialog(id) {
+    return document.getElementById(id)?.__kit;
+  },
+  menu(scope) {
+    return (scope || document).querySelector('[data-m-menu]')?.__kit;
+  },
+  select(scope) {
+    return (scope || document).querySelector('[data-m-select]')?.__kit;
+  },
+  tabs(scope) {
+    return (scope || document).querySelector('[data-m-tabs]')?.__kit;
+  },
+};
+
+export default api;

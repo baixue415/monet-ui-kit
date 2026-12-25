@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+*.miora
+
+# smoke --shots 产生的回归截图（可随时重生成，不入库；保留精选巡检图 shots/s*.png）
+shots/0*.png

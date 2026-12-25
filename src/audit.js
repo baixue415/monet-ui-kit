@@ -1,0 +1,195 @@
+/* 契约自检：把「标准」变成能失败的断言，而不是靠自觉。 */
+import { VARIANTS, SIZES } from './kit.js';
+
+const BADGE_TONES = ['primary', 'tertiary', 'error', 'outline'];
+const COLOR_DECL = /(?:^|;)\s*(color|background|background-color|border-color|border-top-color|border-right-color|border-bottom-color|border-left-color|outline-color)\s*:/i;
+
+function check(id, name, detail, ok) {
+  return { id, name, detail, pass: !!ok };
+}
+
+function uniqueNonEmpty(values) {
+  if (!values.length) return false;
+  if (values.some(v => !v)) return false;
+  return new Set(values).size === values.length;
+}
+
+export function runAudit({ theme, expectedDemos = 0 }) {
+  const items = [];
+  const root = document.documentElement;
+  const all = sel => [...document.querySelectorAll(sel)];
+
+  /* 1. 令牌 */
+  {
+    const n = Object.keys(theme.roles || {}).length;
+    const key = ['primary', 'on-surface', 'surface-container-high', 'outline-variant', 'error'];
+    const resolved = key.filter(k => getComputedStyle(root).getPropertyValue('--md-sys-color-' + k).trim() !== '');
+    items.push(check('tokens', '主题令牌完整写入', `${n} 个角色，${resolved.length}/${key.length} 个关键角色可解析`, n === 49 && resolved.length === key.length));
+  }
+
+  /* 2. 颜色字面量只在 tokens.css */
+  {
+    const a = (typeof __KIT_AUDIT__ !== 'undefined') ? __KIT_AUDIT__ : { kitColorLiterals: -1, pageColorLiterals: -1 };
+    items.push(check('css-colors', '组件样式不含颜色字面量', `kit.css ${a.kitColorLiterals} 处 · page.css ${a.pageColorLiterals} 处（只允许 tokens.css 与壁纸脚本）`, a.kitColorLiterals === 0 && a.pageColorLiterals === 0));
+  }
+
+  /* 3. 所有 button 显式 type */
+  {
+    const btns = all('button');
+    const bad = btns.filter(b => !['button', 'submit', 'reset'].includes((b.getAttribute('type') || '').toLowerCase()));
+    items.push(check('button-type', '所有 button 显式声明 type', `${btns.length} 个按钮，缺失 ${bad.length} 个`, bad.length === 0));
+  }
+
+  /* 4. 图标按钮有 aria-label */
+  {
+    const btns = all('.m-icon-btn');
+    const bad = btns.filter(b => !(b.getAttribute('aria-label') || '').trim());
+    items.push(check('icon-btn-label', '图标按钮都有 aria-label', `${btns.length} 个图标按钮，缺失 ${bad.length} 个`, btns.length > 0 && bad.length === 0));
+  }
+
+  /* 5. 图标已水合且对读屏隐藏 */
+  {
+    const icons = all('[data-m-icon]');
+    const bad = icons.filter(el => !el.querySelector('svg') || el.getAttribute('aria-hidden') !== 'true');
+    items.push(check('icons', '图标由 Kit 统一注入并对读屏隐藏', `${icons.length} 个图标，未水合 ${bad.length} 个`, icons.length > 0 && bad.length === 0));
+  }
+
+  /* 6. 变体 / 尺寸合法 */
+  {
+    const btns = all('.m-btn');
+    const badVariant = btns.filter(b => !VARIANTS.includes(b.dataset.variant || 'filled'));
+    const badSize = all('.m-btn[data-size], .m-icon-btn[data-size]').filter(b => !SIZES.includes(b.dataset.size));
+    const badBadge = all('.m-badge[data-tone]').filter(b => !BADGE_TONES.includes(b.dataset.tone));
+    items.push(check('variants', '变体与尺寸都在白名单内', `${btns.length} 个按钮，越界 ${badVariant.length + badSize.length + badBadge.length} 个`, badVariant.length + badSize.length + badBadge.length === 0));
+  }
+
+  /* 7. 标准件不写内联颜色 */
+  {
+    const hosts = all('[class*="m-"]');
+    const bad = hosts.filter(el => COLOR_DECL.test(el.getAttribute('style') || ''));
+    const badMix = hosts.filter(el => COLOR_DECL.test(el.querySelector('[style*="color"]')?.getAttribute('style') || ''));
+    items.push(check('inline-colors', '标准件不写内联颜色', `扫描 ${hosts.length} 个节点，内联颜色 ${bad.length + badMix.length} 处`, bad.length + badMix.length === 0));
+  }
+
+  /* 8. 对话框结构 */
+  {
+    const dialogs = all('[data-m-dialog]');
+    const need = ['backdrop', 'positioner', 'content', 'title', 'description', 'close-trigger'];
+    const bad = dialogs.filter(d => need.some(p => !d.querySelector(`[data-part="${p}"]`)) || !d.id);
+    items.push(check('dialog-structure', '对话框结构完整', `${dialogs.length} 个对话框，缺件 ${bad.length} 个`, dialogs.length > 0 && bad.length === 0));
+  }
+
+  /* 9. 选择器结构 */
+  {
+    const selects = all('[data-m-select]');
+    const bad = selects.filter(s => {
+      const need = ['trigger', 'value-text', 'content', 'list'];
+      if (need.some(p => !s.querySelector(`[data-part="${p}"]`))) return true;
+      const values = [...s.querySelectorAll('[data-part="item"]')].map(i => i.dataset.value);
+      return !uniqueNonEmpty(values);
+    });
+    items.push(check('select-structure', '选择器结构完整、选项值唯一', `${selects.length} 个选择器，不合格 ${bad.length} 个`, selects.length > 0 && bad.length === 0));
+  }
+
+  /* 10. 菜单结构 */
+  {
+    const menus = all('[data-m-menu]');
+    const bad = menus.filter(m => {
+      if (!m.querySelector('[data-part="trigger"]') || !m.querySelector('[data-part="content"]')) return true;
+      const values = [...m.querySelectorAll('[data-part="item"]')].map(i => i.dataset.value);
+      return !uniqueNonEmpty(values);
+    });
+    items.push(check('menu-structure', '菜单结构完整、项值唯一', `${menus.length} 个菜单，不合格 ${bad.length} 个`, menus.length > 0 && bad.length === 0));
+  }
+
+  /* 11. 标签页值成对 */
+  {
+    const tabs = all('[data-m-tabs]');
+    const bad = tabs.filter(t => {
+      const tv = [...t.querySelectorAll('[data-part="trigger"]')].map(x => x.dataset.value);
+      const cv = [...t.querySelectorAll('[data-part="content"]')].map(x => x.dataset.value);
+      if (!uniqueNonEmpty(tv) || tv.length !== cv.length) return true;
+      const set = new Set(tv);
+      return cv.some(v => !set.has(v));
+    });
+    items.push(check('tabs-pairs', '标签页 trigger 与 content 成对', `${tabs.length} 组标签页，不合格 ${bad.length} 组`, tabs.length > 0 && bad.length === 0));
+  }
+
+  /* 12. 表单控件有关联名称 */
+  {
+    const fields = all('.m-field__input');
+    const badFields = fields.filter(el => !el.closest('label') && !(el.getAttribute('aria-label') || '').trim());
+    const sliders = all('.m-slider__input');
+    const badSliders = sliders.filter(el => !el.closest('label') && !(el.getAttribute('aria-label') || '').trim());
+    const sw = all('.m-switch__input');
+    const badSw = sw.filter(el => !el.closest('label') && !(el.getAttribute('aria-label') || '').trim());
+    const n = fields.length + sliders.length + sw.length;
+    const bad = badFields.length + badSliders.length + badSw.length;
+    items.push(check('form-labels', '表单控件都有可访问名称', `${n} 个控件，缺失名称 ${bad} 个`, n > 0 && bad === 0));
+  }
+
+  /* 13. 对话框触发器引用有效 */
+  {
+    const openers = all('[data-m-dialog-open]');
+    const bad = openers.filter(o => {
+      const t = document.getElementById(o.dataset.mDialogOpen);
+      return !t || !t.hasAttribute('data-m-dialog');
+    });
+    items.push(check('dialog-refs', '对话框触发器指向存在的对话框', `${openers.length} 个触发器，悬空 ${bad.length} 个`, openers.length > 0 && bad.length === 0));
+  }
+
+  /* 14. 标准样例齐全 */
+  {
+    const cards = all('[data-demo-id]');
+    const bad = cards.filter(c => !(c.querySelector('pre code')?.textContent || '').trim());
+    items.push(check('demos', '每个标准样例都带标准写法', `${cards.length} 张样例卡，缺代码 ${bad.length} 张`, cards.length > 0 && cards.length === expectedDemos && bad.length === 0));
+  }
+
+  /* 15. 通知生命周期与静音入口 */
+  {
+    const toasts = all('.m-toast');
+    const bad = toasts.filter(t => t.getAttribute('role') !== 'status' || !t.querySelector('[data-part="close-trigger"]'));
+    const region = document.querySelector('.m-toaster');
+    const okRegion = !!region && region.getAttribute('role') === 'region' && region.getAttribute('aria-live') === 'polite';
+    const muteBtn = document.querySelector('[data-m-toast-mute]');
+    items.push(check('toast-lifecycle', '通知有生命周期、上限与静音入口', `当前 ${toasts.length} 张（上限 3）· 缺关闭按钮 ${bad.length} 张 · 静音入口 ${muteBtn ? '有' : '无'}`, toasts.length <= 3 && bad.length === 0 && okRegion && !!muteBtn));
+  }
+
+  /* 16. 通知历史与销项入口 */
+  {
+    const histBtn = document.querySelector('[data-m-toast-history-btn]');
+    const histDlg = document.getElementById('dlg-history');
+    const okBtn = !!histBtn && !!histBtn.querySelector('[data-history-count]');
+    const okDlg = !!histDlg && !!histDlg.querySelector('[data-history-list]') && !!histDlg.querySelector('[data-history-summary]');
+    items.push(check('toast-history', '通知历史可回看并销项', `入口 ${okBtn ? '有' : '无'} · 历史面板 ${okDlg ? '有' : '无'}`, okBtn && okDlg));
+  }
+
+  /* 17. 皮肤求解：可见玻璃卡面全部有解、实测对比度 ≥ 4.5、无未达标 */
+  {
+    const solved = all('[data-m-solved]');
+    const bad = solved.filter(el => {
+      const ratio = parseFloat(el.dataset.mSkinRatio || '0');
+      const primaryOk = el.dataset.mSkinPrimary !== 'fallback' || parseFloat(el.dataset.mSkinRatio || '0') >= 4.5;
+      return el.dataset.mSolved === 'fail' || !(ratio >= 4.5) || !primaryOk;
+    });
+    const ratios = solved.map(el => parseFloat(el.dataset.mSkinRatio || '0'));
+    const min = ratios.length ? Math.min(...ratios) : null;
+    const lifted = solved.filter(el => el.dataset.mSkinLifted === '1').length;
+    const need = ['--m-skin-bg', '--md-sys-color-on-surface', '--md-sys-color-on-surface-variant', '--md-sys-color-primary'];
+    const missing = solved.filter(el => need.some(p => !el.style.getPropertyValue(p).trim()));
+    items.push(check('skin-contrast', '玻璃卡面已由皮肤驱动求解且对比度 ≥ 4.5', `${solved.length} 个已求解 · 最低 ${min == null ? '-' : min.toFixed(2)}:1 · 已抬升 ${lifted} · 未达标 ${bad.length} · 缺令牌 ${missing.length}`, solved.length > 0 && bad.length === 0 && missing.length === 0));
+  }
+
+  /* 18. 令牌纪律：字号 / z-index 全走令牌、coarse 热区块存在 */
+  {
+    const a = (typeof __KIT_AUDIT__ !== 'undefined') ? __KIT_AUDIT__ : {};
+    const cs = getComputedStyle(root);
+    const need = ['--m-fs-md', '--m-fs-2xl', '--m-space-4', '--m-z-dialog', '--m-touch-min'];
+    const missing = need.filter(k => !cs.getPropertyValue(k).trim());
+    const ok = a.kitRawFontSizes === 0 && a.kitRawZIndex === 0 && a.coarseRules >= 1 && missing.length === 0;
+    items.push(check('tokens-scale', '字号 / 间距 / 层级令牌化且 coarse 热区就绪', `kit.css 原始字号 ${a.kitRawFontSizes} · 数字 z-index ${a.kitRawZIndex} · coarse 块 ${a.coarseRules} · 缺令牌 ${missing.length}`, ok));
+  }
+
+  const passed = items.filter(i => i.pass).length;
+  return { total: items.length, passed, failed: items.filter(i => !i.pass), items };
+}
