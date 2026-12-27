@@ -3,6 +3,27 @@
 > 版本按里程碑推进，不按文件数量。每个版本的验收都以 `npm run check` 为准（构建扫描 + core 不变量 + 无头 smoke + 页面内「契约自检」）。
 > 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`，组件契约见 `docs/COMPONENT-CONTRACT.md`。
 
+## v0.7.0 · 2026-12-28 · M7：组件重件补全 + 契约补账
+
+**做了什么（6 件重件）**
+- **`.m-combobox`**（可搜索下拉）：Zag combobox 状态机；Kit 自过滤 DOM（隐藏不匹配项）+ `machine.updateProps({ collection })` 动态换集合（machine 31 处经 prop 读取，实测成立）；选择（点击/Enter）冒泡 `m-change { value }`；autohighlight + 清空按钮。
+- **`.m-accordion`**：Zag accordion 状态机；单开默认 / `data-multiple` 多开；键盘导航状态机内置。
+- **`.m-drawer`**：dialog 状态机侧锚变体（`data-anchor=left|right` slide-in）；Esc/遮罩/焦点陷阱全套复用；`data-m-drawer-open` 委托开启。
+- **`.m-upload`**：拖拽 + 浏览双入口；Kit 维护文件清单行（名称/大小/移除）并冒泡 `m-upload-files { files }`；行内状态宿主改 `data-status`（上传逻辑宿主接）。
+- **`.m-error-summary`**：`data-m-error-summary="#formId"` 自动列出表单内全部 `data-invalid` 字段（label + helper），点击项聚焦对应输入框；字段修正自动重建、全部修正自动隐藏。
+- **`.m-batch`**：`li[data-status]` 由宿主写；MutationObserver 自动计数进 ok/failed-count；零失败禁用重试；点击冒泡 `m-retry-failed { failed: [名称] }`。
+- **契约补账**：CONTRACT 新增「M6/M7 组件补充契约」段（模式/事件/禁用只读三列）。
+- audit 27 → **28**（+m7-structures：六件结构校验，反例必红）；gallery 26 → **32** 样例；ICONS 25 → **26**（upload）；smoke 116 → **129**（+13）。
+- core **514,262** ✓；build 扫描 0/0/1 ✓；`kit.bundle.js` 546 KB。
+
+**为什么这么定**
+- combobox 让 Kit 自己过滤 DOM + updateProps 换 collection，而不是让宿主重渲染列表：与「标准件不需要框架」的定位一致。
+- Drawer 复用 dialog 状态机：焦点陷阱/遮罩/Esc 一套逻辑，仅 CSS 侧锚差异化。
+- Upload/批量面板都走「Kit 管结构与事件、宿主接业务」分工：模板里上传无真实后端，标准件不造假数据。
+
+**验收**：`npm run check` 全绿——build 扫描 + core **514,262** ✓ + smoke **129/129** ✓。
+
+---
 ## v0.6.0 · 2026-12-27 · M6：表单与导航件补全（原生优先 8 件）
 
 **做了什么**

@@ -150,7 +150,7 @@
 | 任务中心、全局结果页（403 / 404 / 500 / 离线 / 维护） | M4 / 壳层 | 当前无长任务；页面级结果归壳 |
 | 账号、多租户、协作、跨标签、流式事件 | N/A | 单用户本地模板 |
 | i18n | N/A | 自用中文 |
-| Drawer / 批量结果面板 / FormErrorSummary / Accordion / DatePicker / Combobox / Upload / Tree / DataGrid 等 v0.0.4 组件 | M7 按需 | 属 v0.0.4 领域 / 按需清单；谁用谁先补标准再使用。**Progress / Steps / Checkbox / Radio / Textarea / Number / SegmentedControl / Pagination 已于 M6（v0.6.0）补标准** |
+| Drawer / 批量结果面板 / FormErrorSummary / Accordion / DatePicker / Combobox / Upload / Tree / DataGrid 等 v0.0.4 组件 | **M7 已补（v0.7.0）：Drawer / 批量结果面板 / FormErrorSummary / Accordion / Combobox / Upload；DatePicker / Tree / DataGrid → M8** | 属 v0.0.4 领域 / 按需清单；谁用谁先补标准再使用。**Progress / Steps / Checkbox / Radio / Textarea / Number / SegmentedControl / Pagination 已于 M6（v0.6.0）补标准** |
 | 密度与完整动效阶令牌（S2-7 尾巴） | M5+ | M3 只补骨架屏动画与 reduced-motion |
 
 ## 6. 待确认（默认方案已填，改哪条说哪条）

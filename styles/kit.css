@@ -668,6 +668,116 @@ html[data-motion="reduce"] .m-skeleton { animation: none !important; }
   body { --md-sys-color-outline-variant: var(--md-sys-color-outline); }
 }
 
+/* ---------- M7：Combobox（可搜索下拉；Zag combobox 状态机） ---------- */
+.m-combobox__control { position: relative; display: flex; align-items: center; }
+.m-combobox__input { width: 100%; padding-right: var(--m-space-6); }
+.m-combobox__clear {
+  position: absolute; right: var(--m-space-2); display: inline-flex; align-items: center; justify-content: center;
+  width: var(--m-h-sm); height: var(--m-h-sm); border: 0; background: transparent; cursor: pointer;
+  color: var(--md-sys-color-on-surface-variant); border-radius: var(--m-r-full);
+}
+.m-combobox__clear:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.m-combobox__list { margin: 0; padding: var(--m-space-1); list-style: none; max-height: calc(268px * var(--m-density)); overflow: auto; }
+.m-combobox__item {
+  display: flex; align-items: center; gap: var(--m-space-2); padding: var(--m-space-2) var(--m-space-2-5);
+  border-radius: var(--m-r-sm); font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface); cursor: pointer;
+}
+.m-combobox__item[data-highlighted] { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.m-combobox__item[data-disabled] { opacity: 0.4; cursor: not-allowed; }
+.m-combobox__empty { padding: var(--m-space-3); font-size: var(--m-fs-sm); color: var(--md-sys-color-on-surface-variant); }
+
+/* ---------- M7：Accordion（折叠面板；Zag accordion 状态机） ---------- */
+.m-accordion { border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 58%, transparent); border-radius: var(--m-r-md); overflow: hidden; }
+.m-accordion .m-acc-item { border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 58%, transparent); }
+.m-accordion .m-acc-item:last-child { border-bottom: 0; }
+.m-accordion .m-acc-item h3 { margin: 0; }
+.m-accordion .m-acc-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--m-space-3);
+  width: 100%; padding: var(--m-space-3) var(--m-space-3-5); border: 0; background: transparent; cursor: pointer;
+  font-size: var(--m-fs-md); font-weight: 500; color: var(--md-sys-color-on-surface); text-align: left;
+}
+.m-accordion .m-acc-trigger:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent); }
+.m-accordion .m-acc-trigger .m-acc-ind { transition: transform 150ms var(--m-ease); color: var(--md-sys-color-on-surface-variant); }
+.m-accordion .m-acc-item[data-state="open"] .m-acc-trigger .m-acc-ind { transform: rotate(180deg); }
+.m-accordion .m-acc-content { padding: 0 var(--m-space-3-5) var(--m-space-3); font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface-variant); line-height: 1.55; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .m-accordion .m-acc-trigger .m-acc-ind { transition: none; }
+}
+html[data-motion="reduce"] .m-accordion .m-acc-trigger .m-acc-ind { transition: none !important; }
+
+/* ---------- M7：Drawer（侧滑面板；dialog 状态机侧锚变体） ---------- */
+.m-drawer [data-part="positioner"][data-anchor="left"] { justify-content: flex-start; }
+.m-drawer [data-part="positioner"][data-anchor="right"] { justify-content: flex-end; }
+.m-drawer [data-part="content"] {
+  height: 100%; width: min(380px, 92vw); border-radius: 0; padding: var(--m-space-4) var(--m-space-4-5);
+  outline: none; display: flex; flex-direction: column; gap: var(--m-space-3);
+}
+.m-drawer [data-part="content"][data-anchor="left"][data-state="open"] { animation: m-drawer-in-left 220ms var(--m-ease); }
+.m-drawer [data-part="content"][data-anchor="right"][data-state="open"] { animation: m-drawer-in-right 220ms var(--m-ease); }
+@keyframes m-drawer-in-left { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes m-drawer-in-right { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .m-drawer [data-part="content"][data-state="open"] { animation: none; }
+}
+html[data-motion="reduce"] .m-drawer [data-part="content"][data-state="open"] { animation: none !important; }
+
+/* ---------- M7：Upload（文件上传标准件；上传逻辑宿主接） ---------- */
+.m-upload { display: flex; flex-direction: column; gap: var(--m-space-2-5); }
+.m-upload__dropzone {
+  display: flex; flex-direction: column; align-items: center; gap: var(--m-space-2);
+  padding: var(--m-space-5) var(--m-space-4); border-radius: var(--m-r-md);
+  border: 1.5px dashed color-mix(in srgb, var(--md-sys-color-outline-variant) 72%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 60%, transparent);
+  font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface-variant); text-align: center; outline: none;
+}
+.m-upload__dropzone[data-dragover] {
+  border-color: var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 42%, transparent);
+  color: var(--md-sys-color-on-primary-container);
+}
+.m-upload__dropzone .m-icon { width: 20px; height: 20px; }
+.m-upload__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--m-space-1-5); }
+.m-upload__row {
+  display: flex; align-items: center; gap: var(--m-space-2-5); padding: var(--m-space-2) var(--m-space-3);
+  border-radius: var(--m-r-sm); border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 58%, transparent);
+  font-size: var(--m-fs-sm);
+}
+.m-upload__row .m-upload__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--md-sys-color-on-surface); }
+.m-upload__row .m-upload__size { color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; flex: none; }
+
+/* ---------- M7：FormErrorSummary（提交错误汇总） ---------- */
+.m-error-summary {
+  border: 1px solid var(--md-sys-color-error); border-left-width: 3px; border-radius: var(--m-r-md);
+  background: color-mix(in srgb, var(--md-sys-color-error-container) 42%, transparent);
+  padding: var(--m-space-3) var(--m-space-3-5);
+}
+.m-error-summary__title { margin: 0 0 var(--m-space-1-5); font-size: var(--m-fs-md); font-weight: 500; color: var(--md-sys-color-on-error-container); }
+.m-error-summary__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--m-space-1); }
+.m-error-summary__list a, .m-error-summary__list button {
+  border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left;
+  font-size: var(--m-fs-sm); color: var(--md-sys-color-on-error-container); text-decoration: underline; text-underline-offset: 2px;
+  display: inline-flex; gap: var(--m-space-1-5);
+}
+.m-error-summary__list a:hover, .m-error-summary__list button:hover { color: var(--md-sys-color-error); }
+
+/* ---------- M7：批量结果面板 ---------- */
+.m-batch { display: flex; flex-direction: column; gap: var(--m-space-2-5); }
+.m-batch__head { display: flex; align-items: center; gap: var(--m-space-2-5); font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface); }
+.m-batch__ok-count, .m-batch__failed-count { font-weight: 500; font-variant-numeric: tabular-nums; }
+.m-batch__ok-count { color: var(--md-sys-color-primary); }
+.m-batch__failed-count { color: var(--md-sys-color-error); }
+.m-batch__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--m-space-1-5); }
+.m-batch__list li {
+  display: flex; align-items: center; gap: var(--m-space-2-5); padding: var(--m-space-2) var(--m-space-3);
+  border-radius: var(--m-r-sm); border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 58%, transparent);
+  font-size: var(--m-fs-sm);
+}
+.m-batch__list li[data-status="ok"] .m-batch__name { color: var(--md-sys-color-on-surface); }
+.m-batch__list li[data-status="failed"] { border-color: color-mix(in srgb, var(--md-sys-color-error) 42%, transparent); }
+.m-batch__list .m-batch__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-batch__list .m-batch__reason { color: var(--md-sys-color-error); font-variant-numeric: tabular-nums; }
+.m-batch__actions { display: flex; gap: var(--m-space-2); }
+
 /* ---------- M6：勾选 / 单选（原生 input + 视觉层；键盘与禁用交给原生） ---------- */
 .m-checkbox, .m-radio { display: inline-flex; align-items: center; gap: var(--m-space-2); cursor: pointer; font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface); }
 .m-checkbox input, .m-radio input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }

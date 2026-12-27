@@ -1,6 +1,6 @@
 {
   "name": "monet-ui-kit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Monet UI Kit：原生 HTML 标准件 + 莫奈主题皮肤驱动 + Zag 无头行为（Electron 套壳模板基座）",
   "main": "index.js",
   "scripts": {

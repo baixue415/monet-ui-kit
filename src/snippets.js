@@ -231,6 +231,87 @@ MonetKit.setToastDone(id, true);`,
   <li data-state="current"><span class="m-steps__dot">2</span><span>调整材质与对比度</span></li>
   <li data-state="todo"><span class="m-steps__dot">3</span><span>导出覆盖包</span></li>
 </ol>`,
+  combobox: `<!-- 可搜索下拉：Zag combobox 状态机；选项 .m-combobox__item[data-value]（label 取 item-text） -->
+<div class="m-combobox" data-m-combobox>
+  <div class="m-combobox__control">
+    <input class="m-combobox__input" data-part="input" placeholder="搜索模块…">
+    <button type="button" class="m-combobox__clear" data-part="clear-trigger" aria-label="清空">
+      <span class="m-icon" data-m-icon="x"></span>
+    </button>
+  </div>
+  <div class="m-combobox__positioner" data-part="positioner">
+    <div class="m-combobox__content" data-part="content">
+      <ul class="m-combobox__list" data-part="list">
+        <li class="m-combobox__item" data-part="item" data-value="概览面板"><span class="m-combobox__item-text" data-part="item-text">概览面板</span></li>
+        <li class="m-combobox__item" data-part="item" data-value="数据看板"><span class="m-combobox__item-text" data-part="item-text">数据看板</span></li>
+        <li class="m-combobox__item" data-part="item" data-value="素材库"><span class="m-combobox__item-text" data-part="item-text">素材库</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+<!-- 选择变化监听：点击选项或 Enter 都冒泡 m-change { value } -->`,
+
+  accordion: `<!-- 折叠面板：Zag accordion 状态机；data-multiple 多开；当前项由 Kit 维护 data-state -->
+<div class="m-accordion" data-m-accordion>
+  <div class="m-acc-item" data-value="material" data-state="open">
+    <h3><button type="button" data-part="trigger">材质与对比度<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+    <div data-part="content">不透明度 / 模糊 / 圆角 / 阴影四滑杆即时求解。</div>
+  </div>
+  <div class="m-acc-item" data-value="export">
+    <h3><button type="button" data-part="trigger">导出<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+    <div data-part="content">覆盖包 JSON 下载或复制。</div>
+  </div>
+</div>`,
+
+  drawer: `<!-- 侧滑面板：dialog 状态机侧锚变体；anchor=left|right；开启按钮 data-m-drawer-open='drawerId' -->
+<button type="button" class="m-btn" data-variant="tonal" data-m-drawer-open="dlg-help">打开帮助侧栏</button>
+<div class="m-drawer" data-m-drawer="dlg-help" data-anchor="right">
+  <div data-part="backdrop"></div>
+  <div data-part="positioner">
+    <div data-part="content">
+      <h2 data-part="title">帮助</h2>
+      <p data-part="description">侧滑面板：Esc / 遮罩 / 关闭按钮都能关。</p>
+      <button type="button" class="m-btn" data-variant="text" data-part="close-trigger">关闭</button>
+    </div>
+  </div>
+</div>`,
+
+  upload: `<!-- 文件上传标准件：Kit 只管清单/事件，上传逻辑宿主接（进度走 .m-progress，错误走 .m-error） -->
+<div class="m-upload" data-m-upload>
+  <div class="m-upload__dropzone" tabindex="0" role="button" aria-label="上传文件">
+    <span class="m-icon" data-m-icon="upload"></span>
+    <span>拖拽文件到这里，或</span>
+    <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-upload-browse>选择文件</button>
+    <input type="file" multiple hidden>
+  </div>
+  <ul class="m-upload__list"></ul>
+</div>
+<!-- 文件变化监听：m-upload-files { files: [名称…] }；行内状态由宿主改 data-status -->`,
+
+  errorSummary: `<!-- 提交错误汇总：data-m-error-summary="#formId" → Kit 自动列出表单内全部 data-invalid 字段；点击项聚焦对应输入框 -->
+<form id="demo-form">
+  <div class="m-error-summary" role="alert" data-m-error-summary="#demo-form">
+    <h3 class="m-error-summary__title">2 项需要修正</h3>
+    <ul class="m-error-summary__list"></ul>
+  </div>
+  <label class="m-field" data-invalid>
+    <span class="m-field__label">端口</span>
+    <span class="m-field__box"><input class="m-field__input" id="sum-port" value="70000"></span>
+    <span class="m-field__helper">端口必须在 1–65535 之间。</span>
+  </label>
+</form>`,
+
+  batch: `<!-- 批量结果面板：li[data-status=ok|failed] 由宿主写；Kit 自动计数进 ok/failed-count 并维护重试按钮禁用；点击冒泡 m-retry-failed { failed: [名称…] } -->
+<div class="m-batch" data-m-batch>
+  <div class="m-batch__head">导入完成 · 成功 <b class="m-batch__ok-count">0</b> · 失败 <b class="m-batch__failed-count">0</b></div>
+  <ul class="m-batch__list">
+    <li data-status="ok"><span class="m-batch__name">a.pack</span></li>
+    <li data-status="failed"><span class="m-batch__name">b.pack</span><span class="m-batch__reason">E_TIMEOUT</span></li>
+  </ul>
+  <div class="m-batch__actions">
+    <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-retry-failed>只重试失败项</button>
+  </div>
+</div>`,
   badge: `<span class="m-badge">默认</span>
 <span class="m-badge" data-tone="primary">primary</span>
 <span class="m-badge" data-tone="tertiary">tertiary</span>

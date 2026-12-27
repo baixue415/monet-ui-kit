@@ -1,6 +1,8 @@
 /* Monet UI Kit · 标准件行为层
    原则：DOM 与样式归你（原生 HTML + CSS 变量），难写的键盘 / 焦点 / 定位逻辑交给 Zag 状态机。 */
 import { VanillaMachine, normalizeProps, spreadProps } from '@zag-js/vanilla';
+import * as accordion from '@zag-js/accordion';
+import * as combobox from '@zag-js/combobox';
 import * as dialog from '@zag-js/dialog';
 import * as menu from '@zag-js/menu';
 import * as popover from '@zag-js/popover';
@@ -17,6 +19,7 @@ const ICONS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'upload': '<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
@@ -833,6 +836,238 @@ function ensureToasts() {
 }
 
 /* M6：多行文本计数器（data-m-textarea-count = 上限；计数写进所在 .m-field 的 .m-textarea-count） */
+/* ---------------- M7：Combobox（可搜索下拉；Zag combobox 状态机） ----------------
+   选项写在 DOM：.m-combobox__item[data-value]（label 取 .m-combobox__item-text 文本）。
+   Kit 建初始 collection；输入时 Kit 自己过滤 DOM（隐藏不匹配项）并 updateProps 换 collection
+   （machine 内 31 处经 prop("collection") 读取，动态换集合成立）。
+   选择 = 点击选项或 Enter（autohighlight 高亮项）；两种路径都冒泡 m-change { value }。 */
+function bindComboboxes(scope) {
+  (scope || document).querySelectorAll('[data-m-combobox]').forEach(root => {
+    if (root.__kit) return;
+    root.__kit = true;
+    const input = root.querySelector('[data-part="input"]');
+    const list = root.querySelector('[data-part="list"]');
+    const items = Array.from(root.querySelectorAll('.m-combobox__item'));
+    const labelOf = el => (el.querySelector('[data-part="item-text"]') || el).textContent.trim();
+    const allItems = items.map(el => labelOf(el));
+    const machine = new VanillaMachine(combobox.machine, {
+      id: root.id || uid('combobox'),
+      collection: combobox.collection({ items: allItems }),
+      inputBehavior: 'autohighlight',
+      openOnClick: true,
+      closeOnSelect: true,
+    });
+    machine.start();
+    let api;
+    const itemsRender = () => {
+      items.forEach(el => {
+        const label = labelOf(el);
+        spreadProps(el, api.getItemProps({ item: label }));
+        const text = el.querySelector('[data-part="item-text"]');
+        if (text) spreadProps(text, api.getItemTextProps({ item: label }));
+      });
+    };
+    const filter = () => {
+      const q = (input.value || '').trim().toLowerCase();
+      const visible = allItems.filter(v => v.toLowerCase().includes(q));
+      items.forEach(el => { el.hidden = visible.indexOf(labelOf(el)) < 0; });
+      machine.updateProps({ collection: combobox.collection({ items: visible }) });
+      api.render && api.render();
+      itemsRender();
+      const emptyEl = root.querySelector('.m-combobox__empty');
+      if (emptyEl) emptyEl.hidden = visible.length > 0;
+    };
+    const render = () => {
+      api = combobox.connect(machine.service, normalizeProps);
+      const pos = root.querySelector('[data-part="positioner"]');
+      const content = root.querySelector('[data-part="content"]');
+      if (input) spreadProps(input, api.getInputProps());
+      const clear = root.querySelector('[data-part="clear-trigger"]');
+      if (clear) spreadProps(clear, api.getClearTriggerProps());
+      if (pos) spreadProps(pos, api.getPositionerProps());
+      if (content) spreadProps(content, api.getContentProps());
+      itemsRender();
+    };
+    render();
+    if (input) input.addEventListener('input', filter);
+    const clearBtn = root.querySelector('[data-part="clear-trigger"]');
+    if (clearBtn) clearBtn.addEventListener('click', () => setTimeout(filter, 30));
+    const emit = value => root.dispatchEvent(new CustomEvent('m-change', { bubbles: true, detail: { value } }));
+    if (input) input.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter') return;
+      const hl = root.querySelector('.m-combobox__item[data-highlighted]');
+      if (hl) emit(hl.dataset.value || labelOf(hl));
+    });
+    if (list) list.addEventListener('click', ev => {
+      const it = ev.target.closest('.m-combobox__item');
+      if (it) emit(it.dataset.value || labelOf(it));
+    });
+  });
+}
+
+/* ---------------- M7：Accordion（折叠面板；Zag accordion 状态机；data-multiple 多开） ---------------- */
+function bindAccordions(scope) {
+  (scope || document).querySelectorAll('[data-m-accordion]').forEach(root => {
+    if (root.__kit) return;
+    root.__kit = true;
+    const items = Array.from(root.querySelectorAll('.m-acc-item'));
+    const machine = new VanillaMachine(accordion.machine, {
+      id: root.id || uid('accordion'),
+      multiple: root.hasAttribute('data-multiple'),
+    });
+    machine.start();
+    let api;
+    const render = () => {
+      api = accordion.connect(machine.service, normalizeProps);
+      items.forEach(el => {
+        const value = el.dataset.value || String(items.indexOf(el));
+        spreadProps(el, api.getItemProps({ value }));
+        const trigger = el.querySelector('[data-part="trigger"]');
+        if (trigger) spreadProps(trigger, api.getItemTriggerProps({ value }));
+        const content = el.querySelector('[data-part="content"]');
+        if (content) spreadProps(content, api.getItemContentProps({ value }));
+        const ind = el.querySelector('[data-part="indicator"]');
+        if (ind) spreadProps(ind, api.getItemIndicatorProps({ value }));
+      });
+    };
+    render();
+  });
+}
+
+/* ---------------- M7：Drawer（侧滑面板；dialog 状态机侧锚变体） ---------------- */
+function bindDrawers(scope) {
+  (scope || document).querySelectorAll('[data-m-drawer]').forEach(root => {
+    if (root.__kit) return;
+    root.__kit = true;
+    const machine = new VanillaMachine(dialog.machine, { id: root.id || uid('drawer') });
+    let api;
+    const pos = root.querySelector('[data-part="positioner"]');
+    const content = root.querySelector('[data-part="content"]');
+    const render = () => {
+      api = dialog.connect(machine.service, normalizeProps);
+      const backdrop = root.querySelector('[data-part="backdrop"]');
+      if (backdrop) spreadProps(backdrop, api.getBackdropProps());
+      if (pos) spreadProps(pos, api.getPositionerProps());
+      if (content) spreadProps(content, api.getContentProps());
+      const title = root.querySelector('[data-part="title"]');
+      if (title) spreadProps(title, api.getTitleProps());
+      const desc = root.querySelector('[data-part="description"]');
+      if (desc) spreadProps(desc, api.getDescriptionProps());
+      const close = root.querySelector('[data-part="close-trigger"]');
+      if (close) spreadProps(close, api.getCloseTriggerProps());
+      root.dataset.state = api.open ? 'open' : 'closed';
+    };
+    render();
+    root.__drawerApi = api;
+  });
+}
+
+/* ---------------- M7：Upload（文件上传标准件；上传逻辑宿主接） ----------------
+   文件清单由 Kit 维护（增/删/事件）；状态徽标由宿主按行改 data-status。 */
+function fmtSize(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function bindUploads(scope) {
+  (scope || document).querySelectorAll('[data-m-upload]').forEach(up => {
+    if (up.__kit) return;
+    up.__kit = true;
+    const input = up.querySelector('input[type="file"]');
+    const zone = up.querySelector('.m-upload__dropzone');
+    const list = up.querySelector('.m-upload__list');
+    if (!input || !list) return;
+    const addFiles = files => {
+      Array.from(files || []).forEach(f => {
+        const li = document.createElement('li');
+        li.className = 'm-upload__row';
+        li.dataset.status = '待上传';
+        li.innerHTML = '<span class="m-upload__name">' + esc(f.name) + '</span>' +
+          '<span class="m-upload__size">' + esc(fmtSize(f.size)) + '</span>' +
+          '<button type="button" class="m-icon-btn" data-size="sm" data-m-upload-remove aria-label="移除 ' + esc(f.name) + '"><span class="m-icon" data-m-icon="x"></span></button>';
+        list.appendChild(li);
+        hydrateIcons(list);
+      });
+      up.dispatchEvent(new CustomEvent('m-upload-files', { bubbles: true, detail: { files: getFiles() } }));
+    };
+    const getFiles = () => Array.from(list.querySelectorAll('.m-upload__row .m-upload__name')).map(el => el.textContent);
+    if (input) input.addEventListener('change', () => { addFiles(input.files); input.value = ''; });
+    if (zone) {
+      ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.setAttribute('data-dragover', ''); }));
+      ['dragleave', 'drop'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.removeAttribute('data-dragover'); }));
+      zone.addEventListener('drop', e => addFiles(e.dataTransfer && e.dataTransfer.files));
+    }
+    list.addEventListener('click', e => {
+      const rm = e.target.closest('[data-m-upload-remove]');
+      if (!rm) return;
+      rm.closest('.m-upload__row').remove();
+      up.dispatchEvent(new CustomEvent('m-upload-files', { bubbles: true, detail: { files: getFiles() } }));
+    });
+  });
+}
+
+/* ---------------- M7：FormErrorSummary（提交错误汇总；自动桥接 .m-field[data-invalid]） ---------------- */
+function bindErrorSummaries(scope) {
+  (scope || document).querySelectorAll('[data-m-error-summary]').forEach(sum => {
+    if (sum.__kit) return;
+    sum.__kit = true;
+    const formSel = sum.dataset.mErrorSummary;
+    const form = formSel ? document.querySelector(formSel) : sum.closest('form');
+    const list = sum.querySelector('.m-error-summary__list');
+    if (!form || !list) return;
+    const rebuild = () => {
+      const bad = Array.from(form.querySelectorAll('.m-field[data-invalid]'));
+      list.innerHTML = bad.map(f => {
+        const input = f.querySelector('.m-field__input');
+        if (!input || !input.id) return '';
+        const label = (f.querySelector('.m-field__label') || {}).textContent || input.name || '字段';
+        const helper = (f.querySelector('.m-field__helper') || {}).textContent || '';
+        return '<li><button type="button" data-m-error-focus="' + input.id + '">' + esc(label.trim()) + (helper ? '：' + esc(helper.trim()) : '') + '</button></li>';
+      }).join('');
+      sum.hidden = bad.length === 0;
+    };
+    form.addEventListener('input', rebuild);
+    form.addEventListener('change', rebuild);
+    list.addEventListener('click', e => {
+      const btn = e.target.closest('[data-m-error-focus]');
+      if (!btn) return;
+      const input = document.getElementById(btn.dataset.mErrorFocus);
+      if (input) { input.focus(); input.scrollIntoView({ block: 'center' }); }
+    });
+    rebuild();
+  });
+}
+
+/* ---------------- M7：批量结果面板（成功/失败计数 + 只重试失败项事件） ---------------- */
+function bindBatch(scope) {
+  (scope || document).querySelectorAll('[data-m-batch]').forEach(b => {
+    if (b.__kit) return;
+    b.__kit = true;
+    const list = b.querySelector('.m-batch__list');
+    if (!list) return;
+    const recount = () => {
+      const rows = Array.from(list.querySelectorAll('li[data-status]'));
+      const okN = rows.filter(r => r.dataset.status === 'ok').length;
+      const failN = rows.filter(r => r.dataset.status === 'failed').length;
+      const okEl = b.querySelector('.m-batch__ok-count');
+      const failEl = b.querySelector('.m-batch__failed-count');
+      if (okEl) okEl.textContent = String(okN);
+      if (failEl) failEl.textContent = String(failN);
+      const retry = b.querySelector('[data-m-retry-failed]');
+      if (retry) retry.disabled = failN === 0;
+    };
+    new MutationObserver(recount).observe(list, { subtree: true, attributes: true, attributeFilter: ['data-status'], childList: true });
+    recount();
+  });
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-m-retry-failed]');
+    if (!btn) return;
+    const b = btn.closest('[data-m-batch]');
+    const failed = Array.from((b && b.querySelectorAll('.m-batch__list li[data-status="failed"]')) || []).map(li => (li.querySelector('.m-batch__name') || {}).textContent || '');
+    btn.dispatchEvent(new CustomEvent('m-retry-failed', { bubbles: true, detail: { failed } }));
+  });
+}
 function bindTextareas(scope) {
   (scope || document).querySelectorAll('textarea[data-m-textarea-count]').forEach(ta => {
     if (ta.__kit) return;
@@ -886,6 +1121,12 @@ function ensureDelegation() {
       ev.preventDefault();
       api.openDialog(opener.dataset.mDialogOpen, opener);
     }
+    const drawerOpener = ev.target.closest('[data-m-drawer-open]');
+    if (drawerOpener) {
+      ev.preventDefault();
+      const dr = document.querySelector('[data-m-drawer="' + drawerOpener.dataset.mDrawerOpen + '"]');
+      if (dr && dr.__drawerApi) dr.__drawerApi.open();
+    }
     const alertClose = ev.target.closest('[data-m-alert-close]');
     if (alertClose) {
       const alert = alertClose.closest('.m-alert');
@@ -910,11 +1151,17 @@ function ensureDelegation() {
 }
 
 const api = {
-  version: '0.6.0',
+  version: '0.7.0',
   start(scope = document) {
     hydrateIcons(scope);
     bindTextareas(scope);
     bindPaginations(scope);
+    bindComboboxes(scope);
+    bindAccordions(scope);
+    bindDrawers(scope);
+    bindUploads(scope);
+    bindErrorSummaries(scope);
+    bindBatch(scope);
     hydrateAlerts(scope);
     hydrateStateBlocks(scope);
     bindFieldA11y(scope);

@@ -336,6 +336,31 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     });
     const badTotal = badLabel.length + badCount.length + badSeg.length + badStep.length + badPage.length;
     items.push(check('native-controls', '原生控件（checkbox / radio / 计数 / segmented / steps / pagination）结构与可访问性', `${labeled.length} 个勾选 · ${counters.length} 个计数 · ${segs.length} 个分段 · ${curSteps.length} 个当前步骤 · ${pagers.length} 个分页，不合格 ${badTotal}`, labeled.length > 0 && badTotal === 0));
+
+  /* 29. M7 结构：combobox / accordion / upload / error-summary / batch / drawer */
+  {
+    const combos = all('[data-m-combobox]');
+    const badCombo = combos.filter(cb => {
+      const input = cb.querySelector('[data-part="input"]');
+      const items = cb.querySelectorAll('.m-combobox__item');
+      return !input || !cb.querySelector('[data-part="content"]') || items.length < 2;
+    });
+    const accordions = all('[data-m-accordion]');
+    const badAcc = accordions.filter(ac => {
+      const items = Array.from(ac.querySelectorAll('.m-acc-item'));
+      return items.length < 2 || items.some(it => !it.querySelector('[data-part="trigger"]') || !it.querySelector('[data-part="content"]'));
+    });
+    const uploads = all('[data-m-upload]');
+    const badUp = uploads.filter(up => !up.querySelector('.m-upload__dropzone') || !up.querySelector('input[type="file"]') || !up.querySelector('.m-upload__list'));
+    const sums = all('[data-m-error-summary]');
+    const badSum = sums.filter(sm => !sm.getAttribute('data-m-error-summary') || !sm.querySelector('.m-error-summary__list'));
+    const batches = all('[data-m-batch]');
+    const badBatch = batches.filter(b => !b.querySelector('.m-batch__list') || !b.querySelector('.m-batch__ok-count') || !b.querySelector('.m-batch__failed-count') || !b.querySelector('[data-m-retry-failed]'));
+    const drawers = all('[data-m-drawer]');
+    const badDrawer = drawers.filter(dr => !dr.querySelector('[data-part="backdrop"]') || !dr.querySelector('[data-part="content"]') || !dr.dataset.anchor);
+    const badTotal = badCombo.length + badAcc.length + badUp.length + badSum.length + badBatch.length + badDrawer.length;
+    items.push(check('m7-structures', 'M7 组件结构（combobox / accordion / upload / 错误汇总 / 批量面板 / drawer）', `${combos.length} 个下拉 · ${accordions.length} 个折叠 · ${uploads.length} 个上传 · ${sums.length} 个汇总 · ${batches.length} 个批量 · ${drawers.length} 个侧栏，不合格 ${badTotal}`, badTotal === 0));
+  }
   }
   }
 

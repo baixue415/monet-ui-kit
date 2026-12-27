@@ -125,6 +125,38 @@ const DEMOS = {
         </label>
       </div>`,
   },
+  upload: {
+    id: "upload",
+    title: "文件上传",
+    tag: ".m-upload",
+    rules: ["Kit 只管清单/事件（m-upload-files），上传逻辑宿主接", "拖拽 + 浏览两条入口", "行内状态宿主改 data-status；进度走 .m-progress"],
+    preview: `
+      <div class="m-upload" data-m-upload>
+        <div class="m-upload__dropzone" tabindex="0" role="button" aria-label="上传文件">
+          <span class="m-icon" data-m-icon="upload"></span>
+          <span>拖拽文件到这里，或</span>
+          <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-upload-browse>选择文件</button>
+          <input type="file" multiple hidden>
+        </div>
+        <ul class="m-upload__list"></ul>
+      </div>`,
+  },
+  errorSummary: {
+    id: "errorSummary",
+    title: "错误汇总",
+    tag: ".m-error-summary",
+    rules: ["data-m-error-summary=\"#formId\" 自动列出 data-invalid 字段", "点击项聚焦对应输入框", "role=alert；字段修正自动重建"],
+    preview: `
+      <div class="m-error-summary" role="alert" data-m-error-summary="#m6-form">
+        <h3 class="m-error-summary__title">提交前需要修正</h3>
+        <ul class="m-error-summary__list"></ul>
+      </div>
+      <label class="m-field" data-invalid>
+        <span class="m-field__label">端口</span>
+        <span class="m-field__box"><input class="m-field__input" id="m6-sum-port" value="70000"></span>
+        <span class="m-field__helper">端口必须在 1–65535 之间。</span>
+      </label>`,
+  },
   segmented: {
     id: "segmented",
     title: "分段选择",
@@ -176,6 +208,28 @@ const DEMOS = {
         </label>
       </div>`,
   },
+  combobox: {
+    id: "combobox",
+    title: "可搜索下拉",
+    tag: ".m-combobox",
+    rules: ["Zag combobox 状态机（搜索/键盘/高亮）", "选项 .m-combobox__item[data-value]；Kit 自过滤 DOM", "选择（点击/Enter）冒泡 m-change { value }"],
+    preview: `
+      <div class="m-combobox" data-m-combobox>
+        <div class="m-combobox__control">
+          <input class="m-combobox__input" data-part="input" placeholder="搜索模块…">
+          <button type="button" class="m-combobox__clear" data-part="clear-trigger" aria-label="清空"><span class="m-icon" data-m-icon="x"></span></button>
+        </div>
+        <div class="m-combobox__positioner" data-part="positioner">
+          <div class="m-combobox__content" data-part="content">
+            <ul class="m-combobox__list" data-part="list">
+              <li class="m-combobox__item" data-part="item" data-value="概览面板"><span class="m-combobox__item-text" data-part="item-text">概览面板</span></li>
+              <li class="m-combobox__item" data-part="item" data-value="数据看板"><span class="m-combobox__item-text" data-part="item-text">数据看板</span></li>
+              <li class="m-combobox__item" data-part="item" data-value="素材库"><span class="m-combobox__item-text" data-part="item-text">素材库</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>`,
+  },
   select: {
     id: 'select',
     title: '选择器',
@@ -198,6 +252,24 @@ const DEMOS = {
                 <div class="m-select__option" data-part="item" data-value="off"><span data-part="item-text">关闭通知</span><span class="m-icon" data-part="item-indicator" data-m-icon="check"></span></div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>`,
+  },
+  drawer: {
+    id: "drawer",
+    title: "侧滑面板",
+    tag: ".m-drawer",
+    rules: ["dialog 状态机侧锚变体（Esc/遮罩/焦点陷阱全套）", "data-anchor=left|right", "开启按钮 data-m-drawer-open=\"id\""],
+    preview: `
+      <button type="button" class="m-btn" data-variant="tonal" data-m-drawer-open="dlg-drawer">打开侧栏</button>
+      <div class="m-drawer" data-m-drawer="dlg-drawer" data-anchor="right">
+        <div data-part="backdrop"></div>
+        <div data-part="positioner">
+          <div data-part="content">
+            <h2 data-part="title">侧滑面板</h2>
+            <p data-part="description">Esc / 遮罩 / 关闭按钮都能关。</p>
+            <button type="button" class="m-btn" data-variant="text" data-part="close-trigger">关闭</button>
           </div>
         </div>
       </div>`,
@@ -347,6 +419,24 @@ const DEMOS = {
         <span class="m-badge" data-tone="outline">outline</span>
       </div>`,
   },
+  batch: {
+    id: "batch",
+    title: "批量结果面板",
+    tag: ".m-batch",
+    rules: ["li[data-status=ok|failed] 由宿主写；Kit 自动计数", "无失败时重试按钮禁用", "点击冒泡 m-retry-failed { failed: [名称…] }"],
+    preview: `
+      <div class="m-batch" data-m-batch>
+        <div class="m-batch__head">导入完成 · 成功 <b class="m-batch__ok-count">0</b> · 失败 <b class="m-batch__failed-count">0</b></div>
+        <ul class="m-batch__list">
+          <li data-status="ok"><span class="m-batch__name">a.pack</span></li>
+          <li data-status="ok"><span class="m-batch__name">c.pack</span></li>
+          <li data-status="failed"><span class="m-batch__name">b.pack</span><span class="m-batch__reason">E_TIMEOUT</span></li>
+        </ul>
+        <div class="m-batch__actions">
+          <button type="button" class="m-btn" data-variant="tonal" data-size="sm" data-m-retry-failed>只重试失败项</button>
+        </div>
+      </div>`,
+  },
   alert: {
     id: 'alert',
     title: '行内提示 / 横幅',
@@ -459,6 +549,23 @@ const DEMOS = {
         <span class="preview-note">点「清空草稿」打开：焦点进入气泡，Esc 或点外部关闭并归还焦点；点「清空」冒泡 m-confirm（演示 toast）。</span>
       </div>`,
   },
+  accordion: {
+    id: "accordion",
+    title: "折叠面板",
+    tag: ".m-accordion",
+    rules: ["Zag accordion 状态机（键盘/单开默认）", "data-multiple 多开", "内容区可放三态标准件"],
+    preview: `
+      <div class="m-accordion" data-m-accordion>
+        <div class="m-acc-item" data-value="material" data-state="open">
+          <h3><button type="button" data-part="trigger">材质与对比度<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+          <div data-part="content">不透明度 / 模糊 / 圆角 / 阴影四滑杆即时求解。</div>
+        </div>
+        <div class="m-acc-item" data-value="export">
+          <h3><button type="button" data-part="trigger">导出<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+          <div data-part="content">覆盖包 JSON 下载或复制。</div>
+        </div>
+      </div>`,
+  },
   empty: {
     id: 'empty',
     title: '空态',
@@ -557,10 +664,10 @@ const DEMOS = {
 
 const SECTIONS = [
   { id: 'actions', num: '01', title: '按钮', desc: '一个区域只配一个 filled 主操作，其余用 tonal / outlined / text 降级；破坏性动作固定用 danger。', demos: ['button', 'iconButton'] },
-  { id: 'form', num: '02', title: '表单控件', desc: '输入、开关、滑杆用原生元素，不写 JS；勾选/单选/分段全部走原生 radio·checkbox 语义；只有选择器这种需要焦点与键盘管理的才交给状态机。', demos: ['field', 'checkbox', 'radio', 'textarea', 'number', 'switch', 'slider', 'select', 'segmented'] },
-  { id: 'overlay', num: '03', title: '浮层', desc: '焦点陷阱、外部点击、Esc、定位与焦点归还全部由 Zag 状态机负责；你只写标准结构。', demos: ['dialog', 'menu', 'tooltip', 'popover'] },
+  { id: 'form', num: '02', title: '表单控件', desc: '输入、开关、滑杆用原生元素，不写 JS；勾选/单选/分段全部走原生 radio·checkbox 语义；可搜索下拉与错误汇总交给状态机与 Kit。', demos: ['field', 'checkbox', 'radio', 'textarea', 'number', 'combobox', 'errorSummary', 'upload', 'switch', 'slider', 'select', 'segmented'] },
+  { id: 'overlay', num: '03', title: '浮层', desc: '对话框、菜单、提示、气泡、侧滑面板——焦点陷阱、外部点击、Esc、定位与焦点归还全部由 Zag 状态机负责；你只写标准结构。', demos: ['dialog', 'drawer', 'menu', 'tooltip', 'popover'] },
   { id: 'nav', num: '04', title: '导航', desc: '标签页用 roving tabindex 与方向键导航；分页与步骤条是轻交互（aria-current 表达当前项）；页面级导航也复用同一套 trigger / content 约定。', demos: ['tabs', 'pagination', 'steps'] },
-  { id: 'feedback', num: '05', title: '反馈', desc: '持续可见的问题写进 .m-alert；瞬时结果用通知（由全局 toaster 统一排队与播报）；保存状态用 .m-save 四态；进行中的任务用 .m-progress；徽标只表达状态，不承载点击。', demos: ['alert', 'toast', 'save', 'badge', 'progress'] },
+  { id: 'feedback', num: '05', title: '反馈', desc: '持续可见的问题写进 .m-alert；瞬时结果用通知（由全局 toaster 统一排队与播报）；保存状态用 .m-save 四态；批量结果用 .m-batch；进行中的任务用 .m-progress；徽标只表达状态，不承载点击。', demos: ['alert', 'toast', 'save', 'batch', 'badge', 'progress'] },
   { id: 'states', num: '06', title: '状态块', desc: '容器与区块的三态：载（.m-skeleton）/ 空（.m-empty）/ 错（.m-error）。加载失败不得用空态；空态必须有说明、引导与 CTA；错误块必须给原因与下一步。', demos: ['empty', 'skeleton', 'error'] },
 ];
 

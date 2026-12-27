@@ -157,6 +157,24 @@
 
 ---
 
+
+## 5. M6/M7 组件补充契约（v0.6.0 / v0.7.0）
+
+组件契约以图鉴 rules + snippets 为唯一真源；本节只列「宿主必须知道」的差异点。
+
+| 组件 | 模式 | 事件 | 禁用 / 只读 |
+|---|---|---|---|
+| `.m-checkbox` / `.m-radio`（M6） | 非受控（原生） | 原生 change | 原生 disabled |
+| `.m-segmented`（M6） | 非受控（原生 radio 组） | 原生 change | 原生 disabled |
+| `.m-pagination`（M6） | 半受控（Kit 维护 aria-current） | `m-change` { page } | 首末页自动禁用 prev/next |
+| `.m-progress`（M6） | 受控（属性 --p / data-indeterminate） | — | 动效三态生效 |
+| `.m-steps`（M6） | 只读展示 | — | — |
+| `.m-combobox`（M7） | 半受控（Kit 过滤 DOM + updateProps 换 collection） | `m-change` { value }（点击/Enter） | 选项 data-disabled |
+| `.m-accordion`（M7） | 半受控（单开默认 / data-multiple 多开） | — | 选项可禁用 |
+| `.m-drawer`（M7） | 非受控开关（dialog 状态机侧锚变体） | data-state | — |
+| `.m-upload`（M7） | Kit 管清单/事件；上传逻辑宿主接 | `m-upload-files` { files } | — |
+| `.m-error-summary`（M7） | 自动桥接 `data-m-error-summary="#formId"` ↔ data-invalid 字段 | 点击聚焦对应 input | 全部修正时自动隐藏 |
+| `.m-batch`（M7） | Kit 计数（MutationObserver 监听 data-status） | `m-retry-failed` { failed } | 无失败自动禁用重试 |
 ## 4. 确认升级路径与 禁用 / 只读 语义
 
 | 场景 | 用什么 | 不用什么 |

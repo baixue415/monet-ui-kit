@@ -1,4 +1,4 @@
-# Monet UI Kit · v0.5.0
+# Monet UI Kit · v0.7.0
 
 原生 HTML 标准件 + 莫奈（M3）动态配色令牌 + Zag 无头行为内核。
 
@@ -12,7 +12,7 @@
 
 1. 打开 `index.html`（或 `npm run check` 后看 `shots/`）。
 2. 在「主题运行时」里点种子、切浅色/深色、拖 alpha / blur / radius / contrast —— 组件一行不用改。
-3. 往下翻 18 张标准样例卡（含 M3 的提示 / 保存四态 / 状态块 / 轻确认气泡）：左边能点，右边是**唯一标准写法**与规则；再往下是 07 状态实验室（切 8 种状态 + 4 个故障注入开关）；打开任意浮层（对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知）时，皮肤驱动会对浮层实时求解并写回 `--m-skin-*`，真实像素对账见 `docs/PIXEL-AUDIT.md`。
+3. 往下翻 32 张标准样例卡（M3 反馈与状态件 + M6 表单导航件 + M7 重件）：左边能点，右边是**唯一标准写法**与规则；再往下是 07 状态实验室（切 8 种状态 + 4 个故障注入开关）；打开任意浮层（对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知）时，皮肤驱动会对浮层实时求解并写回 `--m-skin-*`，真实像素对账见 `docs/PIXEL-AUDIT.md`。
 4. 点右上角「契约自检」：26 条断言直接扫描当前页面。
 5. 点「复制 AI 约定」：把这段贴进任何新会话，AI 就只会用标准件。
 
@@ -32,7 +32,7 @@ monet-ui-kit/
 │  ├─ theme.js           种子 + 风格 + 明暗 + 对比度 → 49 个角色变量；材质参数 → --m-*；palette() 给求解器供色阶
 │  ├─ core.js            ★ 零 DOM 求解核心：slotAlpha / solveGlass / solveBare / sampleFromData / pickReadable / pickPrimary / hoverComposite / overlayBackdrop
 │  ├─ skin.js            ★ 皮肤驱动：壁纸 + 面纱 + blur → 200×125 采样画布 → 可见 .m-card 与打开的浮层（对话框 / 菜单 / 选择器 / 气泡 / 工具提示 / 通知）逐个求解 → 写回令牌与 data-m-solved
-│  ├─ kit.js             标准件行为层：图标表、原生控件增强、dialog/menu/select/tabs/tooltip/toast/popover 接线、alert / 状态块 / 字段 aria / 保存四态水合
+│  ├─ kit.js             标准件行为层：图标表、原生控件增强、dialog/drawer/menu/select/combobox/accordion/tabs/tooltip/toast 接线、alert / 状态块 / 字段 aria / 保存四态 / 上传 / 错误汇总 / 批量面板水合
 │  ├─ gallery.js         图鉴、主题控制台、状态实验室（07）与故障注入（所有样例都从这里注册）
 │  ├─ snippets.js        ★ 标准写法唯一真源（图鉴代码块、复制按钮、AI 约定都引用它）
 │  ├─ audit.js           契约自检：26 条断言（结构 / 约定 / 可访问名称 / 颜色字面量 / 皮肤对比度（卡面+浮层）/ 令牌纪律 / M3 状态件 / 状态实验室 / 浮层求解）
@@ -41,7 +41,7 @@ monet-ui-kit/
 │  └─ main.js            图鉴应用入口
 ├─ scripts/gen-tokens.mjs  生成 styles/tokens.css 基线
 ├─ build.mjs             esbuild 打包 + 颜色字面量与令牌纪律扫描（结果注入自检）
-├─ test/smoke.js         无头 Chrome 回归（106 项断言）
+├─ test/smoke.js         无头 Chrome 回归（129 项断言）
 ├─ test/core.test.mjs    core.js 的 Node 不变量扫描（51 万+ 断言，含浮层合成样例）
 ├─ test/shots.js         巡检截图（深/浅、各区块、窄屏）
 ├─ test/pixel-audit.js   C2 真实像素对账：模型值 vs 截图取色（npm run pixel-audit）
@@ -49,7 +49,7 @@ monet-ui-kit/
 ├─ docs/M3-GAPS.md       M3 缺件清单与规格（三批全部完成）
 ├─ docs/COMPONENT-CONTRACT.md 组件契约：六族状态适用性矩阵 + 每标准件 API 表 + 反馈选择表 + 确认 / 禁用 / 只读语义
 ├─ docs/PIXEL-AUDIT.md    真实像素对账报告（C2：模型 vs 截图取色；超差只记录）
-├─ CHANGELOG.md          版本记录（v0.1.0 → v0.5.0，每版对应验收数字）
+├─ CHANGELOG.md          版本记录（v0.1.0 → v0.7.0，每版对应验收数字）
 ├─ THIRD-PARTY-NOTICES.md 第三方许可（MCU Apache-2.0 / Zag MIT / Lucide ISC / esbuild MIT）
 ├─ AGENTS.md             给 AI 的硬约定（仓库级）
 └─ README.md
@@ -130,7 +130,7 @@ monet-ui-kit/
 只写文档没用，这里用四层把标准钉住：
 
 1. **唯一真源**：`src/snippets.js` 是标准写法的唯一出处；图鉴右侧代码块、样例右上角「复制」、`AGENTS.md` 都指向它。
-2. **图鉴即验收单**：26 张样例卡注册在 `src/gallery.js`（01 按钮 / 02 表单（含勾选/单选/多行/数字/分段） / 03 浮层 / 04 导航（含分页/步骤条） / 05 反馈（含进度条） / 06 状态块）；每个样例必须带动手能点的实时预览 + 标准写法 + 规则；另有 07 状态实验室（8 个状态切页 + 4 个故障注入开关 + 保存 playground），每个切页写明「适用 / 不适用 + 理由」。没有样例的东西不算标准件。
+2. **图鉴即验收单**：32 张样例卡注册在 `src/gallery.js`（01 按钮 / 02 表单（含勾选/单选/多行/数字/可搜索下拉/错误汇总/上传） / 03 浮层（含侧滑面板） / 04 导航（含分页/步骤条） / 05 反馈（含批量结果面板/进度条） / 06 状态块（含折叠面板））；（01 按钮 / 02 表单（含勾选/单选/多行/数字/分段） / 03 浮层 / 04 导航（含分页/步骤条） / 05 反馈（含进度条） / 06 状态块）；每个样例必须带动手能点的实时预览 + 标准写法 + 规则；另有 07 状态实验室（8 个状态切页 + 4 个故障注入开关 + 保存 playground），每个切页写明「适用 / 不适用 + 理由」。没有样例的东西不算标准件。
 3. **契约自检（26 条断言，页面里跑）**：
    令牌完整 · 组件样式零颜色字面量 · 所有 button 有 type · 图标按钮有 aria-label · 图标已水合且隐藏 ·
    变体/尺寸白名单 · 标准件零内联颜色 · 对话框结构 · 选择器结构 · 菜单结构 · 标签页值成对 ·
