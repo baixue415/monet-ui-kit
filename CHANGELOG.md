@@ -3,6 +3,25 @@
 > 版本按里程碑推进，不按文件数量。每个版本的验收都以 `npm run check` 为准（构建扫描 + core 不变量 + 无头 smoke + 页面内「契约自检」）。
 > 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`，组件契约见 `docs/COMPONENT-CONTRACT.md`。
 
+## v0.6.0 · 2026-12-27 · M6：表单与导航件补全（原生优先 8 件）
+
+**做了什么**
+- **原生四件**：`.m-checkbox` / `.m-radio`（label 包住原生 input，`.m-box` / `.m-dot` 视觉层 aria-hidden；键盘/禁用免费）/ `.m-field` + textarea（`data-m-textarea-count` → Kit 自动计数进 `.m-textarea-count`）/ 数字输入（仍是 .m-field，type=number + min/max/step）。
+- **`.m-segmented`**：原生 radio 组（role=radiogroup + aria-label 必填），单选语义与方向键免费。
+- **`.m-pagination`**：prev/next/页码统一由 Kit 维护 `aria-current="page"` 与首末禁用；变化冒泡 `m-change { page }`；aria-current 只落在可见页码按钮（data-max-pages 仅用于 info 文案）。
+- **`.m-progress`**：determinate（`--p` + aria-valuenow）/ indeterminate（`data-indeterminate`）；indeterminate 动画纳入动效三态（prefers-reduced-motion 与 `data-motion=reduce` 停）。
+- **`.m-steps`**：`data-state=done|current|todo` + 当前步 `aria-current="step"`；只读展示（交互式向导用 Dialog 分步）。
+- 图鉴 18 → **26** 样例；kit.js 图标 23 → **25**（chevron-left/right）；audit 26 → **27**（+native-controls，反例注入必红）；smoke 106 → **116**（+10：勾选切换视觉、radio 互斥、计数器、分段单选、分页 prev/next/钳制/m-change、indeterminate + reduce 停、steps aria-current、反例）。
+- core **514,262** ✓；build 扫描 0/0/1 ✓。
+
+**为什么这么定**
+- 原生优先：checkbox/radio/textarea/number/segmented 全部不写状态机——原生语义（键盘、禁用、互斥）免费，Kit 只管视觉层与少量自动化（计数、分页）。
+- 分页的 aria-current 只落在可见页码按钮：页码窗口是作者声明的（长列表用 info 文案兜底），Kit 不发明虚拟页。
+- steps 是只读展示：交互式向导用 Dialog 分步（状态机的焦点陷阱不可省），步骤条不做可点击。
+
+**验收**：`npm run check` 全绿——build 扫描（颜色 0/0、字号 0、z 0、coarse 1）+ core **514,262** ✓ + smoke **116/116** ✓。
+
+---
 ## v0.5.0 · 2026-12-27 · R12/S2-7：密度令牌正规化 + 动效三态 + 高对比消费
 
 **做了什么**

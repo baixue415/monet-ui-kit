@@ -668,6 +668,89 @@ html[data-motion="reduce"] .m-skeleton { animation: none !important; }
   body { --md-sys-color-outline-variant: var(--md-sys-color-outline); }
 }
 
+/* ---------- M6：勾选 / 单选（原生 input + 视觉层；键盘与禁用交给原生） ---------- */
+.m-checkbox, .m-radio { display: inline-flex; align-items: center; gap: var(--m-space-2); cursor: pointer; font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface); }
+.m-checkbox input, .m-radio input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.m-checkbox .m-box, .m-radio .m-dot {
+  width: var(--m-h-sm); height: var(--m-h-sm); flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--md-sys-color-outline); background: transparent;
+  transition: background 120ms var(--m-ease), border-color 120ms var(--m-ease);
+}
+.m-checkbox .m-box { border-radius: var(--m-r-xs); }
+.m-radio .m-dot { border-radius: var(--m-r-full); }
+.m-checkbox .m-box::after {
+  content: ""; width: 10px; height: 10px; transform: scale(0); transition: transform 120ms var(--m-ease);
+  background: var(--md-sys-color-on-primary);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+}
+.m-radio .m-dot::after {
+  content: ""; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: var(--m-r-full);
+  background: var(--md-sys-color-primary); transform: scale(0); transition: transform 120ms var(--m-ease);
+}
+.m-checkbox input:checked + .m-box { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+.m-checkbox input:checked + .m-box::after { transform: scale(1); }
+.m-radio input:checked + .m-dot { border-color: var(--md-sys-color-primary); }
+.m-radio input:checked + .m-dot::after { transform: scale(1); }
+.m-checkbox input:focus-visible + .m-box, .m-radio input:focus-visible + .m-dot { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.m-checkbox input:disabled + .m-box, .m-radio input:disabled + .m-dot { opacity: 0.4; }
+.m-checkbox:has(input:disabled), .m-radio:has(input:disabled) { cursor: not-allowed; color: var(--md-sys-color-on-surface-variant); }
+
+/* ---------- M6：多行文本（计数器由 Kit 驱动） ---------- */
+textarea.m-field__input {
+  height: auto; min-height: calc(64px * var(--m-density)); padding: var(--m-space-2-5) var(--m-space-3);
+  resize: vertical; line-height: 1.5; font-family: inherit;
+}
+.m-textarea-count { font-variant-numeric: tabular-nums; }
+
+/* ---------- M6：分段选择（原生 radio + 视觉层；方向键/单选语义免费） ---------- */
+.m-segmented {
+  display: inline-flex; padding: 3px; gap: 2px; width: fit-content;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 58%, transparent);
+  border-radius: var(--m-r-md);
+}
+.m-segmented label { position: relative; display: inline-flex; }
+.m-segmented input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.m-segmented span {
+  display: inline-flex; align-items: center; height: var(--m-h-sm); padding: 0 var(--m-space-3);
+  border-radius: var(--m-r-sm); font-size: var(--m-fs-sm); color: var(--md-sys-color-on-surface-variant);
+  transition: background 120ms var(--m-ease), color 120ms var(--m-ease);
+}
+.m-segmented input:checked + span { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); font-weight: 500; }
+.m-segmented input:focus-visible + span { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.m-segmented input:disabled + span { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- M6：分页 ---------- */
+.m-pagination { display: inline-flex; align-items: center; gap: var(--m-space-1); }
+.m-pagination .m-btn { height: var(--m-h-sm); min-width: var(--m-h-sm); padding: 0 var(--m-space-2); }
+.m-pagination [aria-current="page"] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: var(--md-sys-color-primary); font-weight: 500; }
+.m-pagination__info { font-size: var(--m-fs-sm); color: var(--md-sys-color-on-surface-variant); padding: 0 var(--m-space-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- M6：进度条（determinate 用 --p；indeterminate 用动画） ---------- */
+.m-progress { width: 100%; height: var(--m-space-1-5); border-radius: var(--m-r-full); background: var(--md-sys-color-surface-container-high); overflow: hidden; }
+.m-progress__bar { height: 100%; width: var(--p, 0%); background: var(--md-sys-color-primary); border-radius: var(--m-r-full); transition: width 200ms var(--m-ease); }
+.m-progress[data-indeterminate] .m-progress__bar { width: 40%; animation: m-progress-indet 1.2s var(--m-ease) infinite; }
+@keyframes m-progress-indet { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .m-progress__bar { transition: none; }
+  html:not([data-motion="full"]) .m-progress[data-indeterminate] .m-progress__bar { animation: none; }
+}
+html[data-motion="reduce"] .m-progress__bar { transition: none !important; }
+html[data-motion="reduce"] .m-progress[data-indeterminate] .m-progress__bar { animation: none !important; }
+
+/* ---------- M6：步骤条（data-state = done | current | todo） ---------- */
+.m-steps { display: flex; flex-direction: column; gap: var(--m-space-3); margin: 0; padding: 0; list-style: none; }
+.m-steps li { display: flex; gap: var(--m-space-2-5); align-items: flex-start; font-size: var(--m-fs-md); color: var(--md-sys-color-on-surface-variant); }
+.m-steps .m-steps__dot {
+  width: var(--m-h-sm); height: var(--m-h-sm); flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--m-r-full); border: 2px solid var(--md-sys-color-outline-variant); font-size: var(--m-fs-sm); font-weight: 500;
+}
+.m-steps li[data-state="done"] { color: var(--md-sys-color-on-surface); }
+.m-steps li[data-state="done"] .m-steps__dot { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.m-steps li[data-state="current"] { color: var(--md-sys-color-on-surface); font-weight: 500; }
+.m-steps li[data-state="current"] .m-steps__dot { border-color: var(--md-sys-color-primary); color: var(--md-sys-color-primary); }
+.m-steps li[data-state="current"] .m-steps__dot::after { content: ""; width: 8px; height: 8px; border-radius: var(--m-r-full); background: var(--md-sys-color-primary); }
+
 /* ---------- 触控热区：coarse 指针下所有交互件 ≥ 44px（--m-touch-min） ---------- */
 @media (pointer: coarse) {
   :root {

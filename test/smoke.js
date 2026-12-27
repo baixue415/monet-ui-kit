@@ -72,7 +72,7 @@ function check(name, cond, detail = '') {
       audit: window.__audit()
     })`);
     check('页面加载：MonetKit 与主题运行时已注入', boot.kit === 'object' && boot.theme === 'object');
-    check('标准样例 18 张、图标已水合', boot.demos === 18 && boot.icons > 20, `demos=${boot.demos} icons=${boot.icons}`);
+    check('标准样例 26 张、图标已水合', boot.demos === 26 && boot.icons > 20, `demos=${boot.demos} icons=${boot.icons}`);
     check('主题写入 49 个 M3 角色', boot.roles === 49 && /^#[0-9a-f]{6}$/i.test(boot.primary), `roles=${boot.roles} primary=${boot.primary}`);
     check('候选种子色：启动即从壁纸量化出 4 个、选中推荐项并只高亮 1 个', boot.seeds === 4 && boot.swatches === 4 && boot.seed0 !== '' && boot.seed0 === boot.cand0 && boot.seedPressed === 1, JSON.stringify({ seeds: boot.seeds, seed0: boot.seed0, cand0: boot.cand0, pressed: boot.seedPressed }));
     check('初始契约自检全部通过', boot.audit.failed.length === 0, `${boot.audit.passed}/${boot.audit.total}` + (boot.audit.failed.length ? ' 失败: ' + boot.audit.failed.map(f => f.id + '(' + f.detail + ')').join('; ') : ''));
@@ -371,7 +371,7 @@ function check(name, cond, detail = '') {
     await evalJS(`document.getElementById('btnAudit').click()`);
     await wait(350);
     const auditPanel = await evalJS(`(() => { const d = document.getElementById('dlg-audit'); return { open: d.dataset.state === 'open', summary: d.querySelector('[data-audit-summary]').textContent.replace(/\\s+/g, ' ').trim(), items: d.querySelectorAll('.audit__item').length, failed: d.querySelectorAll('.audit__item[data-pass="false"]').length }; })()`);
-    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 26 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
+    check('契约自检面板：打开并显示全部断言', auditPanel.open === true && auditPanel.items === 27 && auditPanel.failed === 0, `${auditPanel.summary} | items=${auditPanel.items} failed=${auditPanel.failed}`);
     if (SHOTS) await cdp.screenshot(path.join(ROOT, 'shots/07-audit.png'));
     await pressKey('Escape', 'Escape', 27);
     await wait(250);
@@ -914,7 +914,7 @@ function check(name, cond, detail = '') {
       c.dataset.mSkinRatio = old;
       return { pass: it.pass, detail: it.detail, total: a.total, failed: a.failed.length, hit, after: window.__audit().failed.length };
     })()`);
-    check('浮层断言 overlay-contrast：对话框打开时可见浮层 ≥1 且全过；把 ratio 改成 4.10 必须报错，恢复后全绿', ovAudit.pass === true && /[1-9]\d* 个可见浮层/.test(ovAudit.detail) && ovAudit.total === 26 && ovAudit.failed === 0 && ovAudit.hit === true && ovAudit.after === 0, JSON.stringify(ovAudit));
+    check('浮层断言 overlay-contrast：对话框打开时可见浮层 ≥1 且全过；把 ratio 改成 4.10 必须报错，恢复后全绿', ovAudit.pass === true && /[1-9]\d* 个可见浮层/.test(ovAudit.detail) && ovAudit.total === 27 && ovAudit.failed === 0 && ovAudit.hit === true && ovAudit.after === 0, JSON.stringify(ovAudit));
 
     const ovTheme = await evalJS(`(async () => {
       const c = document.querySelector('#dlg-demo [data-part="content"]');
@@ -975,6 +975,53 @@ function check(name, cond, detail = '') {
     check(contrastRule === true, 'R12：prefers-contrast: more 消费规则存在');
     const auditR12 = await evalJS(`(() => { const r = window.__audit(); const it = (r.items || []).find(i => i.id === 'tokens-scale'); return { pass: it ? it.pass : null, detail: it ? it.detail : '' }; })()`);
     check(auditR12.pass === true && auditR12.detail.indexOf('0.85') >= 0 && auditR12.detail.indexOf('44px') >= 0, 'R12：tokens-scale 扩展（密度三档 + 热区）纳入契约自检', auditR12.detail);
+
+    /* ---------- M6：原生控件与导航件 ---------- */
+    console.log('\n[M6] checkbox / radio / textarea / segmented / pagination / progress / steps');
+    await evalJS(`document.querySelectorAll('body > .m6probe').forEach(el => el.remove()); 'ok'`);
+    // A. checkbox：点击切换 + 视觉层随 :checked
+    const c0 = await evalJS(`(() => { const l = document.createElement('label'); l.className = 'm-checkbox m6probe'; l.innerHTML = '<input type="checkbox"><span class="m-box" aria-hidden="true"></span><span>探针</span>'; document.body.appendChild(l); const i = l.querySelector('input'); return { bg0: getComputedStyle(i.nextElementSibling).backgroundColor }; })()`);
+    await evalJS(`document.querySelector('.m6probe input').click()`);
+    const c1 = await evalJS(`(() => { const l = document.querySelector('.m6probe'); const i = l.querySelector('input'); const bg = getComputedStyle(i.nextElementSibling).backgroundColor; l.remove(); return { checked: i.checked, bg }; })()`);
+    check(c0.bg0 !== c1.bg && c1.checked === true, 'M6：checkbox 点击切换且 :checked 视觉生效', JSON.stringify({ bg0: c0.bg0, bg1: c1.bg, checked: c1.checked }));
+    // B. radio：同 name 互斥
+    const r0 = await evalJS(`(() => { const g = document.createElement('div'); g.className = 'm6probe'; g.innerHTML = '<label class="m-radio"><input type="radio" name="m6r" checked><span class="m-dot" aria-hidden="true"></span></label><label class="m-radio"><input type="radio" name="m6r"><span class="m-dot" aria-hidden="true"></span></label>'; document.body.appendChild(g); return [...g.querySelectorAll('input')].map(i => i.checked); })()`);
+    await evalJS(`document.querySelectorAll('.m6probe input')[1].click()`);
+    const r1 = await evalJS(`(() => { const ins = [...document.querySelectorAll('.m6probe input')]; const out = ins.map(i => i.checked); ins[1].closest('.m6probe').remove(); return out; })()`);
+    check(JSON.stringify(r0) === '[true,false]' && JSON.stringify(r1) === '[false,true]', 'M6：radio 同 name 互斥', JSON.stringify({ r0, r1 }));
+    // C. textarea 计数器
+    const t0 = await evalJS(`(() => { const f = document.createElement('label'); f.className = 'm-field m6probe'; f.innerHTML = '<textarea class="m-field__input" maxlength="120" data-m-textarea-count="120"></textarea><span class="m-field__helper m-textarea-count">0 / 120</span>'; document.body.appendChild(f); return f.querySelector('.m-textarea-count').textContent; })()`);
+    const t1 = await evalJS(`(() => { const f = document.querySelector('.m6probe'); const ta = f.querySelector('textarea'); ta.value = 'abc'; ta.dispatchEvent(new Event('input', { bubbles: true })); const c = f.querySelector('.m-textarea-count').textContent; f.remove(); return c; })()`);
+    check(t0 === '0 / 120' && t1 === '3 / 120', 'M6：textarea 计数器随输入更新（0 / 120 → 3 / 120）', JSON.stringify({ t0, t1 }));
+    // D. segmented：单选 + 禁用语义
+    const s0 = await evalJS(`(() => { const g = document.createElement('div'); g.className = 'm-segmented m6probe'; g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', '探针'); g.innerHTML = '<label><input type="radio" name="m6s" checked><span>甲</span></label><label><input type="radio" name="m6s"><span>乙</span></label>'; document.body.appendChild(g); return [...g.querySelectorAll('input')].map(i => i.checked); })()`);
+    await evalJS(`document.querySelectorAll('.m6probe input')[1].click()`);
+    const s1 = await evalJS(`(() => { const g = document.querySelector('.m6probe'); const out = [...g.querySelectorAll('input')].map(i => i.checked); g.remove(); return out; })()`);
+    check(JSON.stringify(s0) === '[true,false]' && JSON.stringify(s1) === '[false,true]', 'M6：segmented radio 单选切换', JSON.stringify({ s0, s1 }));
+    // E. pagination：next/prev 维护 aria-current + m-change + 首末禁用
+    const p0 = await evalJS(`(() => { const n = document.createElement('nav'); n.className = 'm-pagination m6probe'; n.dataset.mPagination = ''; n.dataset.maxPages = '3'; n.setAttribute('aria-label', '探针'); n.innerHTML = '<button type="button" class="m-btn" data-page-prev aria-label="上一页">‹</button><button type="button" class="m-btn" data-page="1" aria-current="page">1</button><button type="button" class="m-btn" data-page="2">2</button><button type="button" class="m-btn" data-page-next aria-label="下一页">›</button>'; document.body.appendChild(n); window.__m6 = []; n.addEventListener('m-change', ev => __m6.push(ev.detail.page)); const prev = n.querySelector('[data-page-prev]'); return { cur: n.querySelector('[aria-current]').dataset.page, prevDisabled: prev.disabled }; })()`);
+    await evalJS(`document.querySelector('.m6probe[data-m-pagination] [data-page-next]').click()`);
+    const p1 = await evalJS(`(() => { const n = document.querySelector('.m6probe[data-m-pagination]'); return { cur: n.querySelector('[aria-current]').dataset.page, events: __m6.slice(), prevDisabled: n.querySelector('[data-page-prev]').disabled }; })()`);
+    await evalJS(`document.querySelector('.m6probe[data-m-pagination] [data-page-next]').click()`);
+    const p2 = await evalJS(`(() => { const n = document.querySelector('.m6probe[data-m-pagination]'); return { cur: n.querySelector('[aria-current]').dataset.page, nextDisabled: n.querySelector('[data-page-next]').disabled, events: __m6.slice() }; })()`);
+    await evalJS(`document.querySelector('.m6probe[data-m-pagination] [data-page-prev]').click()`);
+    const p3 = await evalJS(`(() => { const n = document.querySelector('.m6probe[data-m-pagination]'); const out = { cur: n.querySelector('[aria-current]').dataset.page, events: __m6.slice() }; n.remove(); delete window.__m6; return out; })()`);
+    check(p0.cur === '1' && p0.prevDisabled === true, 'M6：分页初始 aria-current=1 且 prev 禁用', JSON.stringify(p0));
+    check(p1.cur === '2' && p1.prevDisabled === false && JSON.stringify(p1.events) === '[2]', 'M6：next → 页 2 + m-change { page: 2 }', JSON.stringify(p1));
+    check(p2.cur === '2' && p2.nextDisabled === true, 'M6：钳到可见末页（next 禁用）', JSON.stringify(p2));
+    check(p3.cur === '1' && JSON.stringify(p3.events) === '[2,1]', 'M6：prev → 页 1 + m-change { page: 1 }', JSON.stringify(p3));
+    // F. progress：indeterminate 动画 + data-motion=reduce 停
+    const g0 = await evalJS(`(() => { const el = document.createElement('div'); el.className = 'm-progress m6probe'; el.dataset.indeterminate = ''; el.innerHTML = '<div class="m-progress__bar"></div>'; document.body.appendChild(el); return getComputedStyle(el.querySelector('.m-progress__bar')).animationName; })()`);
+    await evalJS(`document.documentElement.dataset.motion = 'reduce'`);
+    await sleep(100);
+    const g1 = await evalJS(`(() => { const el = document.querySelector('.m6probe'); const a = getComputedStyle(el.querySelector('.m-progress__bar')).animationName; el.remove(); delete document.documentElement.dataset.motion; return a; })()`);
+    check(g0 === 'm-progress-indet' && g1 === 'none', 'M6：indeterminate 动画跑 / data-motion=reduce 停', JSON.stringify({ g0, g1 }));
+    // G. steps：aria-current=step
+    const st0 = await evalJS(`(() => { const ol = document.createElement('ol'); ol.className = 'm-steps m6probe'; ol.innerHTML = '<li data-state="done"><span class="m-steps__dot">✓</span></li><li data-state="current" aria-current="step"><span class="m-steps__dot">2</span></li>'; document.body.appendChild(ol); const cur = ol.querySelector('[data-state="current"]'); const out = { current: cur.getAttribute('aria-current'), dot: !!cur.querySelector('.m-steps__dot') }; ol.remove(); return out; })()`);
+    check(st0.current === 'step' && st0.dot === true, 'M6：步骤条当前步 aria-current=step', JSON.stringify(st0));
+    // H. native-controls 反例：勾选无文本 → audit 必须报错，恢复后全绿
+    const neg = await evalJS(`(() => { const l = document.createElement('label'); l.className = 'm-checkbox m6probe'; l.innerHTML = '<input type="checkbox"><span class="m-box"></span>'; document.body.appendChild(l); const r = window.__audit(); const hit = r.failed.map(f => f.id).indexOf('native-controls') >= 0; l.remove(); return { hit, after: window.__audit().failed.length }; })()`);
+    check(neg.hit === true && neg.after === 0, 'M6：native-controls 反例（勾选无可访问名称）必须报错，恢复后全绿', JSON.stringify({ hit: neg.hit, after: neg.after }));
 
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);

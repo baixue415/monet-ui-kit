@@ -152,6 +152,85 @@ MonetKit.muteToasts(60000);
 MonetKit.unmuteToasts();
 MonetKit.toastHistory(); // { entries, pending }
 MonetKit.setToastDone(id, true);`,
+  checkbox: `<!-- 勾选：label 包住原生 input（键盘/禁用免费）；不要手写 JS 切换 -->
+<label class="m-checkbox">
+  <input type="checkbox" checked>
+  <span class="m-box" aria-hidden="true"></span>
+  <span>启动时校验文件完整性</span>
+</label>
+<label class="m-checkbox">
+  <input type="checkbox" disabled>
+  <span class="m-box" aria-hidden="true"></span>
+  <span>实验功能（禁用）</span>
+</label>`,
+
+  radio: `<!-- 单选：同 name 的多个 .m-radio；组容器 role="radiogroup" + aria-label -->
+<div class="m-segmented" role="radiogroup" aria-label="导出格式" style="margin-bottom: 8px;">
+  <label><input type="radio" name="fmt" checked><span>.pack</span></label>
+  <label><input type="radio" name="fmt"><span>.json</span></label>
+</div>
+<label class="m-radio">
+  <input type="radio" name="theme" checked>
+  <span class="m-dot" aria-hidden="true"></span>
+  <span>跟随系统（默认）</span>
+</label>
+<label class="m-radio">
+  <input type="radio" name="theme">
+  <span class="m-dot" aria-hidden="true"></span>
+  <span>固定深色</span>
+</label>`,
+
+  textarea: `<!-- 多行文本：复用 .m-field；data-m-textarea-count 自动驱动计数器 -->
+<label class="m-field">
+  <span class="m-field__label">迁移说明</span>
+  <textarea class="m-field__input" rows="3" maxlength="120" data-m-textarea-count="120"
+    placeholder="给未来的自己留一句话…"></textarea>
+  <span class="m-field__helper m-textarea-count">0 / 120</span>
+</label>`,
+
+  number: `<!-- 数字输入：仍是 .m-field，type=number + min/max/step 全部交给原生 -->
+<label class="m-field">
+  <span class="m-field__label">重试次数</span>
+  <span class="m-field__box"><input class="m-field__input" type="number" value="3" min="0" max="10" step="1"></span>
+  <span class="m-field__helper">0–10 次，0 表示不重试。</span>
+</label>`,
+
+  segmented: `<!-- 分段选择：原生 radio（单选语义/方向键免费）；input 藏在 span 前 -->
+<div class="m-segmented" role="radiogroup" aria-label="排序">
+  <label><input type="radio" name="sort" checked><span>最近</span></label>
+  <label><input type="radio" name="sort"><span>名称</span></label>
+  <label><input type="radio" name="sort" disabled><span>大小</span></label>
+</div>
+<!-- 选择变化监听：容器上 addEventListener('change', …)（原生 change 事件冒泡） -->`,
+
+  pagination: `<!-- 分页：容器 data-m-pagination + data-max-pages；prev/next/页码都由 Kit 维护 aria-current 与禁用；变化冒泡 m-change { page } -->
+<nav class="m-pagination" data-m-pagination data-max-pages="12" aria-label="包列表分页">
+  <button type="button" class="m-btn" data-variant="outlined" data-page-prev aria-label="上一页">
+    <span class="m-icon" data-m-icon="chevron-left"></span>
+  </button>
+  <button type="button" class="m-btn" data-variant="outlined" data-page="1" aria-current="page">1</button>
+  <button type="button" class="m-btn" data-variant="outlined" data-page="2">2</button>
+  <button type="button" class="m-btn" data-variant="outlined" data-page="3">3</button>
+  <span class="m-pagination__info">/ 12 页</span>
+  <button type="button" class="m-btn" data-variant="outlined" data-page-next aria-label="下一页">
+    <span class="m-icon" data-m-icon="chevron-right"></span>
+  </button>
+</nav>`,
+
+  progress: `<!-- 进度条：determinate 用 style="--p: 72%" + aria-valuenow；indeterminate 加 data-indeterminate（去掉 aria-valuenow） -->
+<div class="m-progress" role="progressbar" aria-label="同步进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" style="--p: 72%">
+  <div class="m-progress__bar"></div>
+</div>
+<div class="m-progress" role="progressbar" aria-label="扫描进度" data-indeterminate>
+  <div class="m-progress__bar"></div>
+</div>`,
+
+  steps: `<!-- 步骤条：data-state = done | current | todo；当前步 aria-current="step" -->
+<ol class="m-steps">
+  <li data-state="done"><span class="m-steps__dot">✓</span><span>选择壁纸</span></li>
+  <li data-state="current"><span class="m-steps__dot">2</span><span>调整材质与对比度</span></li>
+  <li data-state="todo"><span class="m-steps__dot">3</span><span>导出覆盖包</span></li>
+</ol>`,
   badge: `<span class="m-badge">默认</span>
 <span class="m-badge" data-tone="primary">primary</span>
 <span class="m-badge" data-tone="tertiary">tertiary</span>

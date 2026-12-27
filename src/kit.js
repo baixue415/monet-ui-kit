@@ -16,6 +16,8 @@ const ICONS = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
@@ -830,6 +832,51 @@ function ensureToasts() {
   return registry.toastApi;
 }
 
+/* M6：多行文本计数器（data-m-textarea-count = 上限；计数写进所在 .m-field 的 .m-textarea-count） */
+function bindTextareas(scope) {
+  (scope || document).querySelectorAll('textarea[data-m-textarea-count]').forEach(ta => {
+    if (ta.__kit) return;
+    ta.__kit = true;
+    const max = parseInt(ta.getAttribute('data-m-textarea-count'), 10) || 0;
+    const counter = ta.closest('.m-field') && ta.closest('.m-field').querySelector('.m-textarea-count');
+    if (!counter || !max) return;
+    const update = () => { counter.textContent = ((ta.value || '').length) + ' / ' + max; };
+    ta.addEventListener('input', update);
+    update();
+  });
+}
+
+/* M6：分页（prev/next 与页码按钮统一维护 aria-current；变化冒泡 m-change { page }） */
+function bindPaginations(scope) {
+  (scope || document).querySelectorAll('[data-m-pagination]').forEach(p => {
+    if (p.__kit) return;
+    p.__kit = true;
+    const btns = Array.from(p.querySelectorAll('[data-page]'));
+    const prev = p.querySelector('[data-page-prev]');
+    const next = p.querySelector('[data-page-next]');
+    const pages = btns.map(b => parseInt(b.dataset.page, 10)).filter(n => isFinite(n));
+    // aria-current 只落在可见页码按钮上：max 取可见页码的最大值（data-max-pages 仅用于 info 文案）
+    const max = pages.length ? Math.max.apply(null, pages) : (parseInt(p.dataset.maxPages || '0', 10) || 1);
+    const current = () => {
+      const on = p.querySelector('[aria-current="page"][data-page]');
+      return on ? parseInt(on.dataset.page, 10) : (pages[0] || 1);
+    };
+    const setCurrent = page => {
+      btns.forEach(b => {
+        const on = parseInt(b.dataset.page, 10) === page;
+        if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      if (prev) prev.disabled = page <= 1;
+      if (next) next.disabled = page >= max;
+    };
+    const emit = page => { p.dispatchEvent(new CustomEvent('m-change', { bubbles: true, detail: { page } })); };
+    if (prev) prev.addEventListener('click', () => { const v = current() - 1; if (v >= 1) { setCurrent(v); emit(v); } });
+    if (next) next.addEventListener('click', () => { const v = current() + 1; if (v <= max) { setCurrent(v); emit(v); } });
+    btns.forEach(b => b.addEventListener('click', () => { const v = parseInt(b.dataset.page, 10); if (isFinite(v)) { setCurrent(v); emit(v); } }));
+    setCurrent(current());
+  });
+}
+
 function ensureDelegation() {
   if (registry.delegated) return;
   registry.delegated = true;
@@ -863,9 +910,11 @@ function ensureDelegation() {
 }
 
 const api = {
-  version: '0.4.0',
+  version: '0.6.0',
   start(scope = document) {
     hydrateIcons(scope);
+    bindTextareas(scope);
+    bindPaginations(scope);
     hydrateAlerts(scope);
     hydrateStateBlocks(scope);
     bindFieldA11y(scope);

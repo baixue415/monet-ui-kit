@@ -310,6 +310,33 @@ export function runAudit({ theme, expectedDemos = 0 }) {
       return !(title || fromDesc);
     });
     items.push(check('disabled-reason', '需要解释的禁用（aria-disabled）都有可达原因', `${dis.length} 个 aria-disabled 控件，缺原因 ${bad.length} 个`, dis.length > 0 && bad.length === 0));
+
+  /* 27. M6 原生控件：可访问名称 / 计数器 / segmented / steps / pagination */
+  {
+    const labeled = all('.m-checkbox input, .m-radio input');
+    const badLabel = labeled.filter(i => { const l = i.closest('label'); return !l || !(l.textContent || '').trim(); });
+    const counters = all('textarea[data-m-textarea-count]');
+    const badCount = counters.filter(ta => {
+      const f = ta.closest('.m-field');
+      const c = f && f.querySelector('.m-textarea-count');
+      return !c || !/\d+\s*\/\s*\d+/.test(c.textContent || '');
+    });
+    const segs = all('.m-segmented');
+    const badSeg = segs.filter(sg => {
+      const inputs = Array.from(sg.querySelectorAll('input[type="radio"]'));
+      return inputs.length < 2 || inputs.filter(i => i.checked).length !== 1 || sg.getAttribute('role') !== 'radiogroup' || !(sg.getAttribute('aria-label') || '').trim();
+    });
+    const curSteps = all('.m-steps li[data-state="current"]');
+    const badStep = curSteps.filter(li => li.getAttribute('aria-current') !== 'step' || !li.querySelector('.m-steps__dot'));
+    const pagers = all('[data-m-pagination]');
+    const badPage = pagers.filter(p => {
+      const cur = p.querySelector('[aria-current="page"][data-page]');
+      const prev = p.querySelector('[data-page-prev]');
+      return !cur || (prev && prev.type !== 'button');
+    });
+    const badTotal = badLabel.length + badCount.length + badSeg.length + badStep.length + badPage.length;
+    items.push(check('native-controls', '原生控件（checkbox / radio / 计数 / segmented / steps / pagination）结构与可访问性', `${labeled.length} 个勾选 · ${counters.length} 个计数 · ${segs.length} 个分段 · ${curSteps.length} 个当前步骤 · ${pagers.length} 个分页，不合格 ${badTotal}`, labeled.length > 0 && badTotal === 0));
+  }
   }
 
   /* 25. 状态实验室 + 故障注入 */

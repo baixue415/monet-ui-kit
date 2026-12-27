@@ -52,6 +52,56 @@ const DEMOS = {
         <button type="button" class="m-icon-btn" data-size="sm" aria-label="关闭"><span class="m-icon" data-m-icon="x"></span></button>
       </div>`,
   },
+  checkbox: {
+    id: "checkbox",
+    title: "勾选",
+    tag: ".m-checkbox",
+    rules: ["label 包住原生 input（键盘/禁用免费）", "勾选视觉是 .m-box（aria-hidden）", "禁用交给原生 disabled"],
+    preview: `
+      <div class="preview-stack">
+        <label class="m-checkbox"><input type="checkbox" checked><span class="m-box" aria-hidden="true"></span><span>启动时校验文件完整性</span></label>
+        <label class="m-checkbox"><input type="checkbox"><span class="m-box" aria-hidden="true"></span><span>壁纸变化时重新取色</span></label>
+        <label class="m-checkbox"><input type="checkbox" disabled><span class="m-box" aria-hidden="true"></span><span>实验功能（禁用）</span></label>
+      </div>`,
+  },
+  radio: {
+    id: "radio",
+    title: "单选",
+    tag: ".m-radio",
+    rules: ["同 name 才互斥；方向键原生支持", "视觉是 .m-dot（aria-hidden）", "禁用交给原生 disabled"],
+    preview: `
+      <div class="preview-stack">
+        <label class="m-radio"><input type="radio" name="m6-theme" checked><span class="m-dot" aria-hidden="true"></span><span>跟随系统（默认）</span></label>
+        <label class="m-radio"><input type="radio" name="m6-theme"><span class="m-dot" aria-hidden="true"></span><span>固定深色</span></label>
+        <label class="m-radio"><input type="radio" name="m6-theme" disabled><span class="m-dot" aria-hidden="true"></span><span>固定浅色（禁用）</span></label>
+      </div>`,
+  },
+  textarea: {
+    id: "textarea",
+    title: "多行文本",
+    tag: ".m-field + textarea",
+    rules: ["复用 .m-field（textarea 共享输入样式）", "maxlength + data-m-textarea-count → Kit 自动计数", "计数写进 .m-textarea-count，不手写 JS"],
+    preview: `
+      <label class="m-field">
+        <span class="m-field__label">迁移说明</span>
+        <textarea class="m-field__input" rows="3" maxlength="120" data-m-textarea-count="120" placeholder="给未来的自己留一句话…">已按 v0.0.4 对齐表迁移完毕。</textarea>
+        <span class="m-field__helper m-textarea-count">0 / 120</span>
+      </label>`,
+  },
+  number: {
+    id: "number",
+    title: "数字输入",
+    tag: ".m-field [type=number]",
+    rules: ["仍是 .m-field（type=number）", "min / max / step 交给原生", "范围约束写进 helper 文案"],
+    preview: `
+      <div class="preview-stack">
+        <label class="m-field">
+          <span class="m-field__label">重试次数</span>
+          <span class="m-field__box"><input class="m-field__input" type="number" value="3" min="0" max="10" step="1"></span>
+          <span class="m-field__helper">0–10 次，0 表示不重试。</span>
+        </label>
+      </div>`,
+  },
   field: {
     id: 'field',
     title: '输入框',
@@ -73,6 +123,24 @@ const DEMOS = {
           <span class="m-field__label">只读名称</span>
           <span class="m-field__box"><input class="m-field__input" type="text" value="com.monet.kit" disabled></span>
         </label>
+      </div>`,
+  },
+  segmented: {
+    id: "segmented",
+    title: "分段选择",
+    tag: ".m-segmented",
+    rules: ["原生 radio：单选语义与方向键免费", "role=\"radiogroup\" + aria-label 必填", "input 藏在 span 前（:checked + span 上色）", "禁用交给原生 disabled"],
+    preview: `
+      <div class="preview-stack">
+        <div class="m-segmented" role="radiogroup" aria-label="排序方式">
+          <label><input type="radio" name="m6-sort" checked><span>最近</span></label>
+          <label><input type="radio" name="m6-sort"><span>名称</span></label>
+          <label><input type="radio" name="m6-sort" disabled><span>大小</span></label>
+        </div>
+        <div class="m-segmented" role="radiogroup" aria-label="视图">
+          <label><input type="radio" name="m6-view" checked><span>列表</span></label>
+          <label><input type="radio" name="m6-view"><span>网格</span></label>
+        </div>
       </div>`,
   },
   switch: {
@@ -184,6 +252,33 @@ const DEMOS = {
         <span class="preview-note">悬停或聚焦 240 ms 后出现，Esc 关闭</span>
       </div>`,
   },
+  pagination: {
+    id: "pagination",
+    title: "分页",
+    tag: ".m-pagination",
+    rules: ["data-m-pagination + data-max-pages（仅用于 info 文案）", "aria-current=\"page\" 由 Kit 维护；变化冒泡 m-change { page }", "首末页自动禁用 prev/next"],
+    preview: `
+      <nav class="m-pagination" data-m-pagination data-max-pages="12" aria-label="包列表分页">
+        <button type="button" class="m-btn" data-variant="outlined" data-page-prev aria-label="上一页"><span class="m-icon" data-m-icon="chevron-left"></span></button>
+        <button type="button" class="m-btn" data-variant="outlined" data-page="1" aria-current="page">1</button>
+        <button type="button" class="m-btn" data-variant="outlined" data-page="2">2</button>
+        <button type="button" class="m-btn" data-variant="outlined" data-page="3">3</button>
+        <span class="m-pagination__info">/ 12 页</span>
+        <button type="button" class="m-btn" data-variant="outlined" data-page-next aria-label="下一页"><span class="m-icon" data-m-icon="chevron-right"></span></button>
+      </nav>`,
+  },
+  steps: {
+    id: "steps",
+    title: "步骤条",
+    tag: ".m-steps",
+    rules: ["data-state = done | current | todo", "当前步 aria-current=\"step\"", "只读展示；交互式向导用 Dialog 分步实现"],
+    preview: `
+      <ol class="m-steps">
+        <li data-state="done"><span class="m-steps__dot">✓</span><span>选择壁纸</span></li>
+        <li data-state="current" aria-current="step"><span class="m-steps__dot">2</span><span>调整材质与对比度</span></li>
+        <li data-state="todo"><span class="m-steps__dot">3</span><span>导出覆盖包</span></li>
+      </ol>`,
+  },
   tabs: {
     id: 'tabs',
     title: '标签页',
@@ -225,6 +320,18 @@ const DEMOS = {
         <button type="button" class="m-btn" data-variant="text" data-demo-undo><span class="m-icon" data-m-icon="refresh"></span>可撤销通知</button>
       </div>
       <span class="preview-note">连点会合并同文案；满 3 张后新通知顶掉最早一张、不排队。被顶掉或静音期间的记录进顶栏「通知历史」，处理完可点「销项」。「错误 + 重试」演示 error 必须带 action：点右侧「重试」后先「正在重试…」再「重试成功」。</span>`,
+  },
+  progress: {
+    id: "progress",
+    title: "进度条",
+    tag: ".m-progress",
+    rules: ["determinate：--p + aria-valuenow", "indeterminate：data-indeterminate（去掉 valuenow）", "reduced-motion / data-motion=reduce 停动画"],
+    preview: `
+      <div class="preview-stack">
+        <div class="m-progress" role="progressbar" aria-label="同步进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72" style="--p: 72%"><div class="m-progress__bar"></div></div>
+        <div class="m-progress" role="progressbar" aria-label="扫描进度" data-indeterminate><div class="m-progress__bar"></div></div>
+        <div class="preview-note">determinate 用 --p 与 aria-valuenow；indeterminate 加 data-indeterminate（去掉 valuenow）；reduced-motion 下停动画。</div>
+      </div>`,
   },
   badge: {
     id: 'badge',
@@ -450,10 +557,10 @@ const DEMOS = {
 
 const SECTIONS = [
   { id: 'actions', num: '01', title: '按钮', desc: '一个区域只配一个 filled 主操作，其余用 tonal / outlined / text 降级；破坏性动作固定用 danger。', demos: ['button', 'iconButton'] },
-  { id: 'form', num: '02', title: '表单控件', desc: '输入、开关、滑杆用原生元素，不写 JS；只有选择器这种需要焦点与键盘管理的才交给状态机。', demos: ['field', 'switch', 'slider', 'select'] },
+  { id: 'form', num: '02', title: '表单控件', desc: '输入、开关、滑杆用原生元素，不写 JS；勾选/单选/分段全部走原生 radio·checkbox 语义；只有选择器这种需要焦点与键盘管理的才交给状态机。', demos: ['field', 'checkbox', 'radio', 'textarea', 'number', 'switch', 'slider', 'select', 'segmented'] },
   { id: 'overlay', num: '03', title: '浮层', desc: '焦点陷阱、外部点击、Esc、定位与焦点归还全部由 Zag 状态机负责；你只写标准结构。', demos: ['dialog', 'menu', 'tooltip', 'popover'] },
-  { id: 'nav', num: '04', title: '导航', desc: '标签页用 roving tabindex 与方向键导航；页面级导航也复用同一套 trigger / content 约定。', demos: ['tabs'] },
-  { id: 'feedback', num: '05', title: '反馈', desc: '持续可见的问题写进 .m-alert；瞬时结果用通知（由全局 toaster 统一排队与播报）；保存状态用 .m-save 四态；徽标只表达状态，不承载点击。', demos: ['alert', 'toast', 'save', 'badge'] },
+  { id: 'nav', num: '04', title: '导航', desc: '标签页用 roving tabindex 与方向键导航；分页与步骤条是轻交互（aria-current 表达当前项）；页面级导航也复用同一套 trigger / content 约定。', demos: ['tabs', 'pagination', 'steps'] },
+  { id: 'feedback', num: '05', title: '反馈', desc: '持续可见的问题写进 .m-alert；瞬时结果用通知（由全局 toaster 统一排队与播报）；保存状态用 .m-save 四态；进行中的任务用 .m-progress；徽标只表达状态，不承载点击。', demos: ['alert', 'toast', 'save', 'badge', 'progress'] },
   { id: 'states', num: '06', title: '状态块', desc: '容器与区块的三态：载（.m-skeleton）/ 空（.m-empty）/ 错（.m-error）。加载失败不得用空态；空态必须有说明、引导与 CTA；错误块必须给原因与下一步。', demos: ['empty', 'skeleton', 'error'] },
 ];
 
