@@ -1,4 +1,4 @@
-# Monet UI Kit · v0.4.0
+# Monet UI Kit · v0.5.0
 
 原生 HTML 标准件 + 莫奈（M3）动态配色令牌 + Zag 无头行为内核。
 
@@ -41,7 +41,7 @@ monet-ui-kit/
 │  └─ main.js            图鉴应用入口
 ├─ scripts/gen-tokens.mjs  生成 styles/tokens.css 基线
 ├─ build.mjs             esbuild 打包 + 颜色字面量与令牌纪律扫描（结果注入自检）
-├─ test/smoke.js         无头 Chrome 回归（98 项断言）
+├─ test/smoke.js         无头 Chrome 回归（106 项断言）
 ├─ test/core.test.mjs    core.js 的 Node 不变量扫描（51 万+ 断言，含浮层合成样例）
 ├─ test/shots.js         巡检截图（深/浅、各区块、窄屏）
 ├─ test/pixel-audit.js   C2 真实像素对账：模型值 vs 截图取色（npm run pixel-audit）
@@ -49,7 +49,7 @@ monet-ui-kit/
 ├─ docs/M3-GAPS.md       M3 缺件清单与规格（三批全部完成）
 ├─ docs/COMPONENT-CONTRACT.md 组件契约：六族状态适用性矩阵 + 每标准件 API 表 + 反馈选择表 + 确认 / 禁用 / 只读语义
 ├─ docs/PIXEL-AUDIT.md    真实像素对账报告（C2：模型 vs 截图取色；超差只记录）
-├─ CHANGELOG.md          版本记录（v0.1.0 → v0.4.0，每版对应验收数字）
+├─ CHANGELOG.md          版本记录（v0.1.0 → v0.5.0，每版对应验收数字）
 ├─ THIRD-PARTY-NOTICES.md 第三方许可（MCU Apache-2.0 / Zag MIT / Lucide ISC / esbuild MIT）
 ├─ AGENTS.md             给 AI 的硬约定（仓库级）
 └─ README.md
@@ -187,7 +187,7 @@ B + α（dialog .92 / toast .93 / menu·select·popover 1.0 / tooltip 1.0 反相
 - **自动抬升开关**：控制台「自动抬升」关掉时 `auto=false`——α 不够只会如实标「未达标」，不会偷偷改参数；默认开（0.05 步进）。
 - **求解报告**：控制台状态行（`玻璃求解：N 个可见面 · 最低 x:1 · 已抬升 n · 未达标 m · 自动抬升开/关`）+「求解报告」弹窗（每面：状态、对比度、hover 后、α 请求→实际、tone、B、次级/主色比、4 个色块）；报告 items 带 `kind`（card / dialog / menu / select / popover / tooltip / toast）、`under`（page / card，浮层背板来源）、`scrim`、`inverted`；报告弹窗自身也会被求解并列出（`shots/s19-skin-report.png` 即证据）。
 - **浮层求解（v0.4.0）**：见上图；6 类浮层打开即解（α 与极性见目录表），不透明浮层（α=1）实测偏差 0；真实像素对账见 `docs/PIXEL-AUDIT.md`。
-- **令牌纪律**：`--m-fs-*`（11…19px）、`--m-space-*`（2…32px）、`--m-z-*`（topbar 40 / select 62 / menu 64 / popover 66 / tooltip 72 / dialog 80–81 / toast 100）、`--m-touch-min: 44px`；`kit.css` 字号与 z-index 全部走令牌（构建扫描 0/0），`@media (pointer: coarse)` 下按钮/图标按钮/标签/选项/滑杆/开关热区 ≥44px。
+- **令牌纪律（v0.5.0 密度阶落地）**：`--m-fs-*`（11…19px，不随密度缩）、`--m-space-*`（2…32px，`calc(Npx * var(--m-density))`）、`--m-h-sm/md/lg`（28/34/40px × density）、`--m-z-*`（topbar 40 / select 62 / menu 64 / popover 66 / tooltip 72 / dialog 80–81 / toast 100）、`--m-touch-min: 44px`（**永不随密度缩**）；`html[data-density=compact|spacious]` 三档切换，`html[data-motion=system|reduce|full]` 动效三态（OS 减少偏好可被 full 豁免）；`@media (prefers-contrast: more)` 下 outline-variant 强化到 outline；`kit.css` 字号与 z-index 全部走令牌（构建扫描 0/0），`@media (pointer: coarse)` 下热区 ≥44px。
 
 ### 6.3 候选种子色（壁纸量化）
 

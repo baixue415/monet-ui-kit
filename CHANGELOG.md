@@ -3,6 +3,23 @@
 > 版本按里程碑推进，不按文件数量。每个版本的验收都以 `npm run check` 为准（构建扫描 + core 不变量 + 无头 smoke + 页面内「契约自检」）。
 > 详细需求/缺口对照见 `docs/PROGRESS-v0.0.4.md`，M3 缺件规格见 `docs/M3-GAPS.md`，接入与契约见 `README.md` / `AGENTS.md`，组件契约见 `docs/COMPONENT-CONTRACT.md`。
 
+## v0.5.0 · 2026-12-27 · R12/S2-7：密度令牌正规化 + 动效三态 + 高对比消费
+
+**做了什么**
+- **密度阶**：`--m-density` 三档（`html[data-density=compact|spacious]` → 0.85 / 1.15，默认 1）；`--m-space-*` 12 档与 `--m-h-sm/md/lg`（28/34/40px）全部 `calc(Npx * var(--m-density))`；**字号阶不动**（可读性）、`--m-touch-min: 44px` 在 coarse 下永不随密度缩（无障碍不变量）。标准档渲染与旧版逐像素一致。
+- **动效三态**：动画声明移出 media query（无条件定义）；OS `prefers-reduced-motion: reduce` 时规则加 `html:not([data-motion="full"])` 豁免前缀（显式选「完整动画」可覆盖 OS）；新增 `html[data-motion="reduce"]` 无条件强制块（OS 未要求也可手动减少）；page.css 实验室 spinner 同步。
+- **高对比**：`@media (prefers-contrast: more)` 下 body 层把 outline-variant 强化到 outline（roles inline 在 :root，body 层覆盖可传导全部组件）。
+- audit `tokens-scale` 扩展：密度三档实测（0.85/1.15）+ `--m-h-md` 定义存在 + 44px 热区不变量纳入第 18 条契约。
+- smoke 99 → **106**（三档 --m-density 实测、按钮高随档缩放、44px 不缩、data-motion=reduce 停脉冲、OS 减少偏好 + full 豁免（Emulation）、prefers-contrast 规则、audit 密度扩展）；core 514,262 ✓。
+
+**为什么这么定**
+- 乘数模式沿用 `--m-radius` 先例（calc(Npx * var(--m-density))），标准档 = 1 → 渲染零变化；
+- 密度只缩间距与控件高、不缩字号——小字号再缩可读性崩；
+- 动效三态而非二态开关：`full` 的价值是「OS 要求减少时仍可豁免」（演示/截图场景）。
+
+**验收**：`npm run check` 全绿——build 扫描（颜色 0/0、字号 0、z 0、coarse 1）+ core **514,262** ✓ + smoke **106/106** ✓。
+
+---
 ## v0.4.0 · 2026-12-26（M3 第三批：浮层求解 + 真实像素对账 —— M3 收口）
 - **浮层求解（C1）**：6 类浮层纳入皮肤驱动——对话框（α 0.92，背板叠自身 44% 遮罩）/ 通知（α 0.93）/ 菜单 · 选择器 · 气泡（α 1.0）/ 工具提示（α 1.0 反相 = inverse surface）。背板 = 壁纸采样 → 被覆盖时取最上层已求解卡面的合成色 C →（对话框叠遮罩），新增 `core.overlayBackdrop` 层合成（+`DIALOG_SCRIM_ALPHA`）；写回同一套 `--m-skin-bg / --m-skin-border / --m-skin-fg` + 局部 role + `data-m-solved / ratio / alpha / tone / lifted / primary / kind / c / b`；kit 在浮层开合与通知增减时派发 `m-overlay-change`，skin rAF 重解（不做全页 MutationObserver，避免报告弹窗重绘自激）；报告 items 带 `kind / under / scrim / inverted`，报告弹窗自身也入列；6 类浮层 CSS 改为消费 `var(--m-skin-*, 静态回退)`，气泡箭头 `--arrow-background` 跟随。
 - **自检 25 → 26 条**：+`overlay-contrast`（可见浮层必须已求解、kind 合法、ratio ≥ 4.5、令牌齐；smoke 注入 ratio 4.10 反例证实会红）；`skin-contrast` 范围扩为「卡面 + 浮层」并校验 `data-m-skin-c`。

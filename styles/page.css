@@ -282,8 +282,9 @@ p code, li code, .console__meta code {
 }
 .lab__check-row { display: flex; align-items: center; gap: var(--m-space-2); }
 @media (prefers-reduced-motion: reduce) {
-  .lab__spinner { animation: none; }
+  html:not([data-motion="full"]) .lab__spinner { animation: none; }
 }
+html[data-motion="reduce"] .lab__spinner { animation: none; }
 
 /* ---------- 对话框内部展示件 ---------- */
 .m-dialog[data-size="wide"] [data-part="content"] { width: min(560px, 100%); }

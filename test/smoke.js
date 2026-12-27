@@ -933,6 +933,49 @@ function check(name, cond, detail = '') {
     await pressKey('Escape', 'Escape', 27);
     await wait(320);
 
+    /* ---------- R12：密度令牌与动效偏好 ---------- */
+    console.log('\n[R12] 密度与动效偏好');
+    // A. 三档密度实测：--m-density 响应 + 按钮高随档缩放 + 44px 热区不缩
+    const probeD = () => evalJS(`(() => { const cs = getComputedStyle(document.documentElement); const btn = document.querySelector('.m-btn'); return { d: cs.getPropertyValue('--m-density').trim(), h: Math.round(btn.getBoundingClientRect().height * 10) / 10, touch: cs.getPropertyValue('--m-touch-min').trim() }; })()`);
+    const d0 = await probeD();
+    await evalJS(`document.documentElement.dataset.density = 'compact'`);
+    await sleep(120);
+    const d1 = await probeD();
+    await evalJS(`document.documentElement.dataset.density = 'spacious'`);
+    await sleep(120);
+    const d2 = await probeD();
+    await evalJS(`delete document.documentElement.dataset.density`);
+    await sleep(120);
+    const dBack = await probeD();
+    check(d0.d === '1' && d1.d === '0.85' && d2.d === '1.15' && dBack.d === '1', 'R12：data-density 三档驱动 --m-density', JSON.stringify({ d0: d0.d, d1: d1.d, d2: d2.d, back: dBack.d }));
+    check(d0.h === 28 && d1.h < d0.h && d2.h > d0.h, 'R12：按钮高随密度缩放（标准 28 / 紧凑更矮 / 宽松更高）', JSON.stringify({ normal: d0.h, compact: d1.h, spacious: d2.h }));
+    check(d0.touch === '44px' && d1.touch === '44px' && d2.touch === '44px', 'R12：44px 热区不随密度缩放（无障碍不变量）');
+    // B. 动效三态：pulse 正常 / data-motion=reduce 强制停 / 还原
+    await evalJS(`(() => { const el = document.createElement('div'); el.className = 'm-skeleton'; el.id = 'skR12'; document.body.appendChild(el); })()`);
+    const a0 = await evalJS(`getComputedStyle(document.getElementById('skR12')).animationName`);
+    await evalJS(`document.documentElement.dataset.motion = 'reduce'`);
+    await sleep(100);
+    const a1 = await evalJS(`getComputedStyle(document.getElementById('skR12')).animationName`);
+    await evalJS(`delete document.documentElement.dataset.motion`);
+    await sleep(100);
+    const a2 = await evalJS(`getComputedStyle(document.getElementById('skR12')).animationName`);
+    check(a0 === 'm-skeleton-pulse' && a1 === 'none' && a2 === 'm-skeleton-pulse', 'R12：data-motion=reduce 强制停脉冲、还原后恢复', JSON.stringify({ a0, a1, a2 }));
+    // C. OS 减少偏好生效；data-motion=full 可豁免
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const e0 = await evalJS(`getComputedStyle(document.getElementById('skR12')).animationName`);
+    await evalJS(`document.documentElement.dataset.motion = 'full'`);
+    await sleep(100);
+    const e1 = await evalJS(`getComputedStyle(document.getElementById('skR12')).animationName`);
+    await evalJS(`delete document.documentElement.dataset.motion`);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: '' }] });
+    await evalJS(`document.getElementById('skR12').remove()`);
+    check(e0 === 'none' && e1 === 'm-skeleton-pulse', 'R12：OS 减少偏好生效；data-motion=full 可豁免', JSON.stringify({ e0, e1 }));
+    // D. prefers-contrast 消费 + audit 密度扩展
+    const contrastRule = await evalJS(`[...document.styleSheets].some(ss => { try { return [...ss.cssRules].some(r => r.media && (r.media.mediaText || '').indexOf('prefers-contrast') >= 0); } catch (e) { return false; } })`);
+    check(contrastRule === true, 'R12：prefers-contrast: more 消费规则存在');
+    const auditR12 = await evalJS(`(() => { const r = window.__audit(); const it = (r.items || []).find(i => i.id === 'tokens-scale'); return { pass: it ? it.pass : null, detail: it ? it.detail : '' }; })()`);
+    check(auditR12.pass === true && auditR12.detail.indexOf('0.85') >= 0 && auditR12.detail.indexOf('44px') >= 0, 'R12：tokens-scale 扩展（密度三档 + 热区）纳入契约自检', auditR12.detail);
+
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);
     check('桌面 1440 宽无横向溢出', layout.sw <= layout.iw + 1, JSON.stringify(layout));

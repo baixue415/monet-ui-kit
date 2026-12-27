@@ -43,7 +43,7 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | S2-4 Schema / 配置体系 | ○ | 壳层（theme state 的版本/迁移/导入导出）；M4 |
 | S2-5 组件 API 契约 | ✅ | v0.3.1：`docs/COMPONENT-CONTRACT.md` §2 每标准件 API 表（模式受控 / 非受控 / 命令式、关键属性、事件 detail、禁用 / 只读语义）+ README 标准件表 + snippets 唯一写法 + 断言 |
 | S2-6 数据访问与错误契约 | — | 本仓库无数据访问；壳层网络/存储错误模型另立 |
-| S2-7 设计令牌与组合 | ✅ / ◐ | 颜色 49 角色、材质、字号阶、间距阶、z-index、speed/ease 全部令牌化：`kit.css` 原始字号 0、数字 z-index 0（构建扫描 + 自检第 18 条强制），padding/margin/gap 间距令牌 37 处（kit）+ 65 处（page）；缺密度与完整动效阶 → 后续 |
+| S2-7 设计令牌与组合 | ✅ | 颜色 49 角色、材质、字号阶、间距阶、z-index、speed/ease、**密度阶（v0.5.0：--m-density 三档 × --m-space/--m-h calc 化，44px 热区不缩）**、**动效三态（data-motion=system/reduce/full + prefers-contrast 消费）**全部令牌化：`kit.css` 原始字号 0、数字 z-index 0（构建扫描 + 自检第 18 条强制） |
 | S2-8 流式事件协议 | — | 非流式模板 |
 | S3-1 App Shell | ○ | 图鉴有侧栏/顶栏演示，但真实壳（路由、面包屑、PageHeader、深链接）在 M4 |
 | S3-2 身份与工作区 | — | 单用户本地模板；宿主接账号时走扩展位 |
@@ -59,7 +59,7 @@ v0.0.4 的四层动作（直接操纵 / 视图导航 / 命令调用 / 事务状�
 | R5 状态块 | ✅ / ◐ | v0.3.0：Empty（`.m-empty`）/ Loading（`.m-skeleton`）/ Error（`.m-error` 带重试或替代出路）/ 禁用 + 原因（`aria-disabled="true"` + `aria-describedby`，`disabled-reason` 断言）；ErrorBoundary：组件层已在状态实验室「崩溃边界」演示（`.m-error` 占位 + 重试重建小部件，v0.3.1），运行时全局捕获（`window.onerror` / `unhandledrejection`）归 M4 壳层 |
 | R6 焦点 / 键盘 / 读屏 | ◐ | Zag 组件键盘完整且断言覆盖（对话框 Esc + 焦点归还、选择器方向键、菜单方向键、工具提示键盘聚焦、Popover Esc / 外部点击 / 焦点归还、**tabs ←/→/Home/End + roving tabindex（v0.3.1）**）；`aria-live` 区域；field 的 `aria-invalid` / `aria-describedby` 自动关联（v0.3.0）；仍缺：全页键盘走查（M5）、读屏人工实测 |
 | R7 触控热区 ≥44px | ✅ / ◐ | `@media (pointer: coarse)` 下 `--m-touch-min: 44px`：按钮 / 图标按钮 / 标签 / 选项最小高、滑杆命中高与滑块、开关尺寸都放大；桌面精细指针仍 28–40px；真机触屏未实测 |
-| R8 设计令牌补齐 | ✅ / ◐ | 同 S2-7（字号 / 间距 / z-index 已强制；密度 / 动效阶待补） |
+| R8 设计令牌补齐 | ✅ | 同 S2-7——密度 / 动效阶已补（v0.5.0） |
 | R9 URL 路由 / R10 跨标签 / R11 导入导出 / R12 i18n / R13 命令面板 / R15 撤销栈 | ○ / — | 壳层能力（M4 选做）；i18n 在自用中文模板里 — N/A；导入导出/跨标签为 B 层候选（对应壳项目 R9–R15） |
 | R14 状态实验室 + 故障注入 | ○ | M3 做组件状态切态；故障注入最小版同 M3 |
 | R16 测试分层 | ◐ | 53 项 smoke 不依赖演示文案的只有部分（如角色数 49、样例数 12 仍与图鉴绑定）；自检与构建扫描已数据无关 |

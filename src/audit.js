@@ -188,10 +188,19 @@ export function runAudit({ theme, expectedDemos = 0 }) {
   {
     const a = (typeof __KIT_AUDIT__ !== 'undefined') ? __KIT_AUDIT__ : {};
     const cs = getComputedStyle(root);
-    const need = ['--m-fs-md', '--m-fs-2xl', '--m-space-4', '--m-z-dialog', '--m-touch-min'];
+    const need = ['--m-fs-md', '--m-fs-2xl', '--m-space-4', '--m-z-dialog', '--m-touch-min', '--m-density', '--m-h-md'];
     const missing = need.filter(k => !cs.getPropertyValue(k).trim());
-    const ok = a.kitRawFontSizes === 0 && a.kitRawZIndex === 0 && a.coarseRules >= 1 && missing.length === 0;
-    items.push(check('tokens-scale', '字号 / 间距 / 层级令牌化且 coarse 热区就绪', `kit.css 原始字号 ${a.kitRawFontSizes} · 数字 z-index ${a.kitRawZIndex} · coarse 块 ${a.coarseRules} · 缺令牌 ${missing.length}`, ok));
+    // R12：密度三档实测（compact 0.85 / spacious 1.15）；44px 热区不随密度缩（无障碍不变量）
+    const prevD = root.dataset.density;
+    root.dataset.density = 'compact';
+    const dCompact = cs.getPropertyValue('--m-density').trim();
+    root.dataset.density = 'spacious';
+    const dSpacious = cs.getPropertyValue('--m-density').trim();
+    if (prevD === undefined) delete root.dataset.density; else root.dataset.density = prevD;
+    const touch = cs.getPropertyValue('--m-touch-min').trim();
+    const densityOk = dCompact === '0.85' && dSpacious === '1.15' && touch === '44px';
+    const ok = a.kitRawFontSizes === 0 && a.kitRawZIndex === 0 && a.coarseRules >= 1 && missing.length === 0 && densityOk;
+    items.push(check('tokens-scale', '字号 / 间距 / 层级 / 密度令牌化且 coarse 热区就绪', `kit.css 原始字号 ${a.kitRawFontSizes} · 数字 z-index ${a.kitRawZIndex} · coarse 块 ${a.coarseRules} · 密度 ${dCompact}/${dSpacious} · 热区 ${touch} · 缺令牌 ${missing.length}`, ok));
   }
 
   /* 19. 提示 / 横幅：tone、role、图标、关闭按钮名称 */

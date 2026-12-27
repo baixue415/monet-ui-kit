@@ -20,18 +20,18 @@
   --m-fs-4xl: 19px;
   --m-fs: var(--m-fs-md);
   /* 间距阶（2px 半步只给紧凑件）；padding / margin / gap 的偶数值走这些令牌 */
-  --m-space-0-5: 2px;
-  --m-space-1: 4px;
-  --m-space-1-5: 6px;
-  --m-space-2: 8px;
-  --m-space-2-5: 10px;
-  --m-space-3: 12px;
-  --m-space-3-5: 14px;
-  --m-space-4: 16px;
-  --m-space-4-5: 18px;
-  --m-space-5: 20px;
-  --m-space-6: 24px;
-  --m-space-8: 32px;
+  --m-space-0-5: calc(2px * var(--m-density));
+  --m-space-1: calc(4px * var(--m-density));
+  --m-space-1-5: calc(6px * var(--m-density));
+  --m-space-2: calc(8px * var(--m-density));
+  --m-space-2-5: calc(10px * var(--m-density));
+  --m-space-3: calc(12px * var(--m-density));
+  --m-space-3-5: calc(14px * var(--m-density));
+  --m-space-4: calc(16px * var(--m-density));
+  --m-space-4-5: calc(18px * var(--m-density));
+  --m-space-5: calc(20px * var(--m-density));
+  --m-space-6: calc(24px * var(--m-density));
+  --m-space-8: calc(32px * var(--m-density));
   /* 层级阶（kit.css 内禁止再出现数字 z-index / --z-index 字面量） */
   --m-z-select: 62;
   --m-z-menu: 64;
@@ -44,18 +44,23 @@
   --m-touch-min: 44px;
   --m-alpha: 0.72;
   --m-blur: 18px;
+  --m-density: 1;   /* R12/S2-7：界面密度档（html[data-density=compact 0.85 / spacious 1.15]）；影响间距与控件高，字号阶与 44px 热区不随密度缩 */
   --m-radius: 1;
   --m-r-xs: calc(7px * var(--m-radius));
   --m-r-sm: calc(10px * var(--m-radius));
   --m-r-md: calc(14px * var(--m-radius));
   --m-r-lg: calc(20px * var(--m-radius));
   --m-r-full: 999px;
-  --m-h-sm: 28px;
-  --m-h-md: 34px;
-  --m-h-lg: 40px;
+  --m-h-sm: calc(28px * var(--m-density));
+  --m-h-md: calc(34px * var(--m-density));
+  --m-h-lg: calc(40px * var(--m-density));
   --m-speed: 150ms;
   --m-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
+
+/* 密度档开关（R12/S2-7）：html[data-density] 驱动 --m-density；字号阶与 44px 热区不随密度缩 */
+:root[data-density="compact"] { --m-density: 0.85; }
+:root[data-density="spacious"] { --m-density: 1.15; }
 
 [hidden] { display: none !important; }
 
@@ -618,19 +623,49 @@
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes m-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes m-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: no-preference) {
-  .m-dialog [data-part="content"][data-state="open"] { animation: m-dialog-in 190ms var(--m-ease); }
-  .m-dialog [data-part="backdrop"][data-state="open"] { animation: m-fade-in 190ms ease; }
-  .m-select [data-part="content"][data-state="open"],
-  .m-menu [data-part="content"][data-state="open"],
-  .m-tooltip [data-part="content"][data-state="open"],
-  .m-popover [data-part="content"][data-state="open"] { animation: m-pop-in 150ms var(--m-ease); }
-  .m-skeleton { animation: m-skeleton-pulse 1.4s ease-in-out infinite; }
-}
+/* 动效（R12/S2-7）：默认开；OS 减少偏好或 html[data-motion="reduce"] 时关；html[data-motion="full"] 可豁免 OS 减少 */
+.m-dialog [data-part="content"][data-state="open"] { animation: m-dialog-in 190ms var(--m-ease); }
+.m-dialog [data-part="backdrop"][data-state="open"] { animation: m-fade-in 190ms ease; }
+.m-select [data-part="content"][data-state="open"],
+.m-menu [data-part="content"][data-state="open"],
+.m-tooltip [data-part="content"][data-state="open"],
+.m-popover [data-part="content"][data-state="open"] { animation: m-pop-in 150ms var(--m-ease); }
+.m-skeleton { animation: m-skeleton-pulse 1.4s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .m-btn, .m-icon-btn, .m-switch__track, .m-switch__thumb, .m-select__trigger, .m-tabs__trigger,
-  .m-menu__item, .m-menu [data-part="trigger"] .m-icon, .m-select [data-part="indicator"], .m-slider__input { transition: none !important; }
-  .m-btn[aria-busy="true"]::before, .m-save__spinner { animation: none; }
+  html:not([data-motion="full"]) .m-btn, html:not([data-motion="full"]) .m-icon-btn,
+  html:not([data-motion="full"]) .m-switch__track, html:not([data-motion="full"]) .m-switch__thumb,
+  html:not([data-motion="full"]) .m-select__trigger, html:not([data-motion="full"]) .m-tabs__trigger,
+  html:not([data-motion="full"]) .m-menu__item, html:not([data-motion="full"]) .m-menu [data-part="trigger"] .m-icon,
+  html:not([data-motion="full"]) .m-select [data-part="indicator"], html:not([data-motion="full"]) .m-slider__input { transition: none !important; }
+  html:not([data-motion="full"]) .m-btn[aria-busy="true"]::before,
+  html:not([data-motion="full"]) .m-save__spinner,
+  html:not([data-motion="full"]) .m-dialog [data-part="content"][data-state="open"],
+  html:not([data-motion="full"]) .m-dialog [data-part="backdrop"][data-state="open"],
+  html:not([data-motion="full"]) .m-select [data-part="content"][data-state="open"],
+  html:not([data-motion="full"]) .m-menu [data-part="content"][data-state="open"],
+  html:not([data-motion="full"]) .m-tooltip [data-part="content"][data-state="open"],
+  html:not([data-motion="full"]) .m-popover [data-part="content"][data-state="open"],
+  html:not([data-motion="full"]) .m-skeleton { animation: none; }
+}
+html[data-motion="reduce"] .m-btn, html[data-motion="reduce"] .m-icon-btn,
+html[data-motion="reduce"] .m-switch__track, html[data-motion="reduce"] .m-switch__thumb,
+html[data-motion="reduce"] .m-select__trigger, html[data-motion="reduce"] .m-tabs__trigger,
+html[data-motion="reduce"] .m-menu__item, html[data-motion="reduce"] .m-menu [data-part="trigger"] .m-icon,
+html[data-motion="reduce"] .m-select [data-part="indicator"], html[data-motion="reduce"] .m-slider__input { transition: none !important; }
+html[data-motion="reduce"] .m-btn[aria-busy="true"]::before,
+html[data-motion="reduce"] .m-save__spinner,
+html[data-motion="reduce"] .m-dialog [data-part="content"][data-state="open"],
+html[data-motion="reduce"] .m-dialog [data-part="backdrop"][data-state="open"],
+html[data-motion="reduce"] .m-select [data-part="content"][data-state="open"],
+html[data-motion="reduce"] .m-menu [data-part="content"][data-state="open"],
+html[data-motion="reduce"] .m-tooltip [data-part="content"][data-state="open"],
+html[data-motion="reduce"] .m-popover [data-part="content"][data-state="open"],
+html[data-motion="reduce"] .m-skeleton { animation: none !important; }
+
+/* 高对比偏好（R12）：outline-variant 强化到 outline 一档（roles 是 inline 写在 :root 的，body 层覆盖可传导到所有组件） */
+@media (prefers-contrast: more) {
+  body { --md-sys-color-outline-variant: var(--md-sys-color-outline); }
 }
 
 /* ---------- 触控热区：coarse 指针下所有交互件 ≥ 44px（--m-touch-min） ---------- */
