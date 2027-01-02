@@ -1,6 +1,7 @@
 # M7 计划：组件重件补全 + 契约补账 + 壳层扩展（待确认）
 
-> 状态：**待确认，未开工**。确认后按 §2 分批施工，每批独立提交推送、`npm run check` 全绿。
+> 状态：**✅ 已完成（kit 0.7.0+0.7.1 · shell 0.6.0 已提交推送）**——A1–A6 六件 + A7 面纱滑杆追加 + B1 契约补账 + C1–C3 部分待 M7-shell 批（C1 409/429、C2 高级页转正、C3 托盘、C4 键盘走查→ M7-shell 批/M8）。
+> 追加记录（2026-12-28）：A7 壁纸面纱滑杆已实现（theme.scrim 用户值 + 控制台滑杆 + sync 回声修复，smoke 133 ✓，kit c6df888）。
 > 基线（2026-12-28）：kit **v0.6.0**（core 514,262 ✓ · smoke 116 ✓ · 26 样例 · audit 27）· shell **v0.6.0**（verify 5,279 ✓ · smoke 200 ✓ · Electron 实测 16 ✓）。
 > 依据：`docs/M3-GAPS.md` M7 行（Drawer/批量结果面板/FormErrorSummary/Accordion/DatePicker/Combobox/Upload/Tree/DataGrid）· PROGRESS M6 行残留 · R14 ◐（409/429 未做）· R6 ◐（全页键盘走查未做）· M6 报告遗留（CONTRACT 新组件段、Electron 托盘）。
 
@@ -17,7 +18,7 @@
 | A5 | **FormErrorSummary**（提交错误汇总） | 汇总表单内全部 `[data-invalid]` 字段 → 列表 + `role="alert"`；点击项聚焦对应 input（Kit 自动桥接 `.m-field`） | v0.0.4 FormErrorSummary | 小 |
 | A6 | **批量结果面板** | 批量操作结果：成功 N / 失败 M 概要 + 失败清单 + 「只重试失败项」（消费 `.m-progress` / `.m-badge` / `.m-btn`；事件 `m-retry-failed`） | v0.0.4 批量结果面板（R4 残留） | 中 |
 
-**推迟 M8**（决策 D2）：DatePicker（Zag 状态机最大、模板暂无强场景）、Tree、DataGrid（需真实数据场景驱动）。
+**推迟 M8**（决策 D2）：DatePicker（Zag 状态机最大、模板暂无强场景）、Tree、DataGrid（需真实数据场景驱动）、**长按交互**（2026-12-28 用户提出：pointer 长按手势标准件——长按触发上下文动作/重复触发，coarse 场景；放 M8 交互扩展批）。
 
 ### B · kit 契约补账
 
