@@ -254,12 +254,12 @@ MonetKit.setToastDone(id, true);`,
   accordion: `<!-- 折叠面板：Zag accordion 状态机；data-multiple 多开；当前项由 Kit 维护 data-state -->
 <div class="m-accordion" data-m-accordion>
   <div class="m-acc-item" data-value="material" data-state="open">
-    <h3><button type="button" data-part="trigger">材质与对比度<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
-    <div data-part="content">不透明度 / 模糊 / 圆角 / 阴影四滑杆即时求解。</div>
+    <h3><button type="button" data-part="item-trigger">材质与对比度<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+    <div data-part="item-content">不透明度 / 模糊 / 圆角 / 阴影四滑杆即时求解。</div>
   </div>
   <div class="m-acc-item" data-value="export">
-    <h3><button type="button" data-part="trigger">导出<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
-    <div data-part="content">覆盖包 JSON 下载或复制。</div>
+    <h3><button type="button" data-part="item-trigger">导出<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+    <div data-part="item-content">覆盖包 JSON 下载或复制。</div>
   </div>
 </div>`,
 

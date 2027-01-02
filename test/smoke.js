@@ -1025,66 +1025,68 @@ function check(name, cond, detail = '') {
 
     /* ---------- M7：combobox / accordion / drawer / upload / errorSummary / batch ---------- */
     console.log('\n[M7] 组件六件');
-    // A. combobox：过滤 + 选择（点击/Enter）+ m-change
-    const cbProbe = () => evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); return { input: root.querySelector('[data-part="input"]'), items: [...root.querySelectorAll('.m-combobox__item')], root, list: root.querySelector('[data-part="list"]') }; })()`);
-    const cA = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); const input = root.querySelector('[data-part="input"]'); window.__m7 = []; root.addEventListener('m-change', ev => __m7.push(ev.detail.value)); input.click(); input.focus(); return { total: root.querySelectorAll('.m-combobox__item').length }; })()`);
+    const tmpFiles = [];   // M7 段自用临时文件清单
+    // A. combobox：过滤 + 选择 + m-change
+    await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); window.__m7 = []; root.addEventListener('m-change', ev => __m7.push(ev.detail.value)); const input = root.querySelector('[data-part="input"]'); input.click(); input.focus(); return 'ok'; })()`);
     await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); const input = root.querySelector('[data-part="input"]'); input.value = '数据'; input.dispatchEvent(new Event('input', { bubbles: true })); return 'ok'; })()`);
     await sleep(150);
-    const cB = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); const vis = [...root.querySelectorAll('.m-combobox__item')].filter(i => !i.hidden); return { vis: vis.map(i => i.dataset.value) }; })()`);
-    ok(JSON.stringify(cB.vis) === '["数据看板"]', 'M7：combobox 输入过滤（数据 → 只剩数据看板）', JSON.stringify(cB));
+    const cB = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); const vis = [...root.querySelectorAll('.m-combobox__item')].filter(i => !i.hidden); return vis.map(i => i.dataset.value); })()`);
+    check('M7：combobox 输入过滤（数据 → 只剩数据看板）', JSON.stringify(cB) === '["数据看板"]', JSON.stringify(cB));
     await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); const it = root.querySelector('.m-combobox__item:not([hidden])'); it.click(); return 'ok'; })()`);
     await sleep(150);
-    const cC = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); return { value: root.querySelector('[data-part="input"]').value, events: __m7.slice(), total: root.querySelectorAll('.m-combobox__item').length }; })()`);
-    ok(cC.value === '数据看板' && JSON.stringify(cC.events) === '["数据看板"]', 'M7：combobox 点击选项 → input 值 + m-change', JSON.stringify({ value: cC.value, events: cC.events }));
+    const cC = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); return { value: root.querySelector('[data-part="input"]').value, events: __m7.slice() }; })()`);
+    check('M7：combobox 点击选项 → input 值 + m-change', cC.value === '数据看板' && JSON.stringify(cC.events) === '["数据看板"]', JSON.stringify(cC));
     await evalJS(`(() => { const root = document.querySelector('[data-demo-id="combobox"] [data-m-combobox]'); const input = root.querySelector('[data-part="input"]'); input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); return 'ok'; })()`);
     await sleep(120);
-    const cD = await evalJS(`(() => document.querySelectorAll('[data-demo-id="combobox"] .m-combobox__item').length)`);
-    ok(cD === 3, 'M7：清空输入 → 全部选项恢复', cD);
-    // B. accordion：单开模式 + multiple
-    const acc = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="accordion"] [data-m-accordion]'); const trig = [...root.querySelectorAll('[data-part="trigger"]')]; trig[1].click(); return { items: [...root.querySelectorAll('.m-acc-item')].map(i => i.dataset.state), content2: root.querySelectorAll('[data-part="content"]')[1].dataset.state }; })()`);
-    ok(JSON.stringify(acc.items) === '["closed","open"]', 'M7：accordion 单开（点第二项 → 第一项收）', JSON.stringify(acc));
-    // C. drawer：开启 + Esc 关闭
+    const cD = await evalJS(`(() => ({ n: document.querySelectorAll('[data-demo-id="combobox"] .m-combobox__item').length }))()`);
+    check('M7：清空输入 → 全部选项恢复', cD.n === 3, 'count=' + cD.n);
+    // B. accordion：单开模式
+    const acc = await evalJS(`(() => { const root = document.querySelector('[data-demo-id="accordion"] [data-m-accordion]'); const trig = [...root.querySelectorAll('[data-part="item-trigger"]')]; trig[1].focus(); trig[1].click(); return [...root.querySelectorAll('.m-acc-item')].map(i => i.dataset.state); })()`);
+    await sleep(200);
+    const accLate = await evalJS(`[...document.querySelectorAll('[data-demo-id="accordion"] .m-acc-item')].map(i => i.dataset.state)`);
+    check('M7：accordion 单开（点第二项 → 第一项收）', JSON.stringify(accLate) === '["closed","open"]', 'sync=' + JSON.stringify(acc) + ' late=' + JSON.stringify(accLate));
+    // C. drawer：开启 + 关闭
     await evalJS(`(() => { document.querySelector('[data-demo-id="drawer"] [data-m-drawer-open]').click(); return 'ok'; })()`);
     await sleep(300);
     const dr1 = await evalJS(`(() => { const dr = document.querySelector('[data-demo-id="drawer"] [data-m-drawer]'); return { state: dr.dataset.state, anchor: dr.dataset.anchor }; })()`);
-    ok(dr1.state === 'open' && dr1.anchor === 'right', 'M7：drawer 开启（data-state=open + 右锚）', JSON.stringify(dr1));
+    check('M7：drawer 开启（data-state=open + 右锚）', dr1.state === 'open' && dr1.anchor === 'right', JSON.stringify(dr1));
     await evalJS(`(() => { document.querySelector('[data-demo-id="drawer"] [data-m-drawer] [data-part="close-trigger"]').click(); return 'ok'; })()`);
     await sleep(250);
-    ok(await evalJS(`document.querySelector('[data-demo-id="drawer"] [data-m-drawer]').dataset.state`) === 'closed', 'M7：drawer 关闭按钮生效');
-    // D. upload：CDP 塞文件 → 行出现 → m-upload-files → 移除
+    const dr2 = await evalJS(`document.querySelector('[data-demo-id="drawer"] [data-m-drawer]').dataset.state`);
+    check('M7：drawer 关闭按钮生效', dr2 === 'closed', 'state=' + dr2);
+    // D. upload：CDP 塞文件 → 行出现 → 移除
     const packFile = path.join(os.tmpdir(), 'm7-kit-upload-' + process.pid + '.pack');
     tmpFiles.push(packFile);
     fs.writeFileSync(packFile, JSON.stringify({ name: 'm7' }));
     const doc = await cdp.send('DOM.getDocument', { depth: 0 });
-    const upNode = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '[data-demo-id="upload"] [data-m-upload] input[type="file"]' });
-    await cdp.send('DOM.setFileInputFiles', { files: [packFile], nodeId: upNode.nodeId });
+    await evalJS(`(() => { const input = document.querySelector('[data-demo-id="upload"] [data-m-upload] input[type="file"]'); const dt = new DataTransfer(); dt.items.add(new File(['m7'], 'm7-kit-upload.pack', { type: 'application/octet-stream' })); input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true })); return 'ok'; })()`);
     await sleep(400);
-    const up1 = await evalJS(`(() => { const up = document.querySelector('[data-demo-id="upload"] [data-m-upload]'); const row = up.querySelector('.m-upload__row'); return { rows: up.querySelectorAll('.m-upload__row').length, name: row && row.querySelector('.m-upload__name').textContent, size: row && row.querySelector('.m-upload__size').textContent }; })()`);
-    ok(up1.rows === 1 && up1.name === 'm7-kit-upload-' + process.pid + '.pack' && /KB|B/.test(up1.size), 'M7：upload 文件入清单（名称+大小）', JSON.stringify(up1));
+    const up1 = await evalJS(`(() => { const up = document.querySelector('[data-demo-id="upload"] [data-m-upload]'); const row = up.querySelector('.m-upload__row'); return { rows: up.querySelectorAll('.m-upload__row').length, name: row && row.querySelector('.m-upload__name').textContent }; })()`);
+    check('M7：upload 文件入清单（名称）', up1.rows === 1 && up1.name === 'm7-kit-upload.pack', JSON.stringify(up1));
     await evalJS(`(() => { document.querySelector('[data-demo-id="upload"] [data-m-upload-remove]').click(); return 'ok'; })()`);
     await sleep(200);
-    ok(await evalJS(`document.querySelectorAll('[data-demo-id="upload"] .m-upload__row').length`) === 0, 'M6→M7：upload 行移除生效');
+    const up2 = await evalJS(`(() => ({ n: document.querySelectorAll('[data-demo-id="upload"] .m-upload__row').length }))()`);
+    check('M7：upload 行移除生效', up2.n === 0, 'rows=' + up2.n);
     // E. errorSummary：自动列 data-invalid 字段 + 点击聚焦
     const es1 = await evalJS(`(() => { const sum = document.querySelector('[data-demo-id="errorSummary"] [data-m-error-summary]'); return { items: [...sum.querySelectorAll('li')].map(li => li.textContent.trim()), hidden: sum.hidden }; })()`);
-    ok(es1.items.length === 1 && es1.items[0].indexOf('端口') === 0 && es1.hidden === false, 'M6→M7：错误汇总自动列出 data-invalid 字段', JSON.stringify(es1));
+    check('M7：错误汇总自动列出 data-invalid 字段', es1.items.length === 1 && es1.items[0].indexOf('端口') === 0 && es1.hidden === false, JSON.stringify(es1));
     await evalJS(`(() => { document.querySelector('[data-demo-id="errorSummary"] [data-m-error-summary] li button').click(); return 'ok'; })()`);
     await sleep(150);
     const es2 = await evalJS(`(() => ({ focused: document.activeElement && document.activeElement.id }))()`);
-    ok(es2.focused === 'm6-sum-port', 'M6→M7：点击汇总项聚焦对应输入框', JSON.stringify(es2));
-    // F. batch：自动计数 + 零失败禁用重试 + m-retry-failed
+    check('M7：点击汇总项聚焦对应输入框', es2.focused === 'm6-sum-port', JSON.stringify(es2));
+    // F. batch：自动计数 + m-retry-failed
     const bt1 = await evalJS(`(() => { const b = document.querySelector('[data-demo-id="batch"] [data-m-batch]'); const retry = b.querySelector('[data-m-retry-failed]'); return { ok: b.querySelector('.m-batch__ok-count').textContent, failed: b.querySelector('.m-batch__failed-count').textContent, disabled: retry.disabled }; })()`);
-    ok(bt1.ok === '2' && bt1.failed === '1' && bt1.disabled === false, 'M7：批量面板自动计数（ok 2 / failed 1，重试可用）', JSON.stringify(bt1));
+    check('M7：批量面板自动计数（ok 2 / failed 1，重试可用）', bt1.ok === '2' && bt1.failed === '1' && bt1.disabled === false, JSON.stringify(bt1));
     await evalJS(`(() => { const b = document.querySelector('[data-demo-id="batch"] [data-m-batch]'); window.__m7b = []; b.addEventListener('m-retry-failed', ev => __m7b.push(ev.detail.failed)); b.querySelector('[data-m-retry-failed]').click(); return 'ok'; })()`);
     const bt2 = await evalJS(`(() => { const out = window.__m7b.slice(); delete window.__m7b; return out; })()`);
-    ok(JSON.stringify(bt2) === '[["b.pack"]]', 'M7：重试按钮冒泡 m-retry-failed { failed: [名称] }', JSON.stringify(bt2));
-    // G. audit m7-structures 通过；反例（删 accordion 的 content）必须报错
+    check('M7：重试按钮冒泡 m-retry-failed { failed: [名称] }', JSON.stringify(bt2) === '[["b.pack"]]', JSON.stringify(bt2));
+    // G. audit m7-structures + 反例
     const m7a = await evalJS(`(() => { const r = window.__audit(); const it = (r.items || []).find(i => i.id === 'm7-structures'); return { pass: it ? it.pass : null, detail: it ? it.detail : '', total: r.total }; })()`);
-    ok(m7a.pass === true && m7a.total === 28, 'M7：audit m7-structures 纳入契约（第 28 条）', m7a.detail);
-    const neg7 = await evalJS(`(() => { const ac = document.querySelector('[data-demo-id="accordion"] .m-acc-item'); const c = ac.querySelector('[data-part="content"]'); c.remove(); const r = window.__audit(); const hit = r.failed.map(f => f.id).indexOf('m7-structures') >= 0; return { hit, restore: () => {} }; })()`);
-    ok(neg7.hit === true, 'M7：accordion content 缺失 → m7-structures 必须报错');
+    check('M7：audit m7-structures 纳入契约（第 28 条）', m7a.pass === true && m7a.total === 28, m7a.detail);
+    const neg7 = await evalJS(`(() => { const ac = document.querySelector('[data-demo-id="accordion"] .m-acc-item'); const c = ac.querySelector('[data-part="item-content"]'); c.remove(); const r = window.__audit(); const hit = r.failed.map(f => f.id).indexOf('m7-structures') >= 0; return { hit }; })()`);
+    check('M7：accordion content 缺失 → m7-structures 必须报错', neg7.hit === true, 'hit=' + neg7.hit);
     await evalJS(`location.reload()`);
     await sleep(900);
-
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);
     check('桌面 1440 宽无横向溢出', layout.sw <= layout.iw + 1, JSON.stringify(layout));

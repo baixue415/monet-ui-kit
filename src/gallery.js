@@ -147,15 +147,17 @@ const DEMOS = {
     tag: ".m-error-summary",
     rules: ["data-m-error-summary=\"#formId\" 自动列出 data-invalid 字段", "点击项聚焦对应输入框", "role=alert；字段修正自动重建"],
     preview: `
-      <div class="m-error-summary" role="alert" data-m-error-summary="#m6-form">
-        <h3 class="m-error-summary__title">提交前需要修正</h3>
-        <ul class="m-error-summary__list"></ul>
-      </div>
-      <label class="m-field" data-invalid>
-        <span class="m-field__label">端口</span>
-        <span class="m-field__box"><input class="m-field__input" id="m6-sum-port" value="70000"></span>
-        <span class="m-field__helper">端口必须在 1–65535 之间。</span>
-      </label>`,
+      <form id="m6-form" onsubmit="return false">
+        <div class="m-error-summary" role="alert" data-m-error-summary="#m6-form">
+          <h3 class="m-error-summary__title">提交前需要修正</h3>
+          <ul class="m-error-summary__list"></ul>
+        </div>
+        <label class="m-field" data-invalid>
+          <span class="m-field__label">端口</span>
+          <span class="m-field__box"><input class="m-field__input" id="m6-sum-port" value="70000"></span>
+          <span class="m-field__helper">端口必须在 1–65535 之间。</span>
+        </label>
+      </form>`,
   },
   segmented: {
     id: "segmented",
@@ -557,12 +559,12 @@ const DEMOS = {
     preview: `
       <div class="m-accordion" data-m-accordion>
         <div class="m-acc-item" data-value="material" data-state="open">
-          <h3><button type="button" data-part="trigger">材质与对比度<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
-          <div data-part="content">不透明度 / 模糊 / 圆角 / 阴影四滑杆即时求解。</div>
+          <h3><button type="button" data-part="item-trigger">材质与对比度<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+          <div data-part="item-content">不透明度 / 模糊 / 圆角 / 阴影四滑杆即时求解。</div>
         </div>
         <div class="m-acc-item" data-value="export">
-          <h3><button type="button" data-part="trigger">导出<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
-          <div data-part="content">覆盖包 JSON 下载或复制。</div>
+          <h3><button type="button" data-part="item-trigger">导出<span class="m-acc-ind" data-part="indicator"><span class="m-icon" data-m-icon="chevron-down"></span></span></button></h3>
+          <div data-part="item-content">覆盖包 JSON 下载或复制。</div>
         </div>
       </div>`,
   },
@@ -668,7 +670,7 @@ const SECTIONS = [
   { id: 'overlay', num: '03', title: '浮层', desc: '对话框、菜单、提示、气泡、侧滑面板——焦点陷阱、外部点击、Esc、定位与焦点归还全部由 Zag 状态机负责；你只写标准结构。', demos: ['dialog', 'drawer', 'menu', 'tooltip', 'popover'] },
   { id: 'nav', num: '04', title: '导航', desc: '标签页用 roving tabindex 与方向键导航；分页与步骤条是轻交互（aria-current 表达当前项）；页面级导航也复用同一套 trigger / content 约定。', demos: ['tabs', 'pagination', 'steps'] },
   { id: 'feedback', num: '05', title: '反馈', desc: '持续可见的问题写进 .m-alert；瞬时结果用通知（由全局 toaster 统一排队与播报）；保存状态用 .m-save 四态；批量结果用 .m-batch；进行中的任务用 .m-progress；徽标只表达状态，不承载点击。', demos: ['alert', 'toast', 'save', 'batch', 'badge', 'progress'] },
-  { id: 'states', num: '06', title: '状态块', desc: '容器与区块的三态：载（.m-skeleton）/ 空（.m-empty）/ 错（.m-error）。加载失败不得用空态；空态必须有说明、引导与 CTA；错误块必须给原因与下一步。', demos: ['empty', 'skeleton', 'error'] },
+  { id: 'states', num: '06', title: '状态块', desc: '容器与区块的三态：载（.m-skeleton）/ 空（.m-empty）/ 错（.m-error），外加折叠容器（.m-accordion）。加载失败不得用空态；空态必须有说明、引导与 CTA；错误块必须给原因与下一步。', demos: ['empty', 'skeleton', 'error', 'accordion'] },
 ];
 
 const ALL_DEMO_IDS = SECTIONS.flatMap(s => s.demos);

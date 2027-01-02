@@ -348,7 +348,7 @@ export function runAudit({ theme, expectedDemos = 0 }) {
     const accordions = all('[data-m-accordion]');
     const badAcc = accordions.filter(ac => {
       const items = Array.from(ac.querySelectorAll('.m-acc-item'));
-      return items.length < 2 || items.some(it => !it.querySelector('[data-part="trigger"]') || !it.querySelector('[data-part="content"]'));
+      return items.length < 2 || items.some(it => !it.querySelector('[data-part="item-trigger"]') || !it.querySelector('[data-part="item-content"]'));
     });
     const uploads = all('[data-m-upload]');
     const badUp = uploads.filter(up => !up.querySelector('.m-upload__dropzone') || !up.querySelector('input[type="file"]') || !up.querySelector('.m-upload__list'));

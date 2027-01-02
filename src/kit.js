@@ -889,6 +889,7 @@ function bindComboboxes(scope) {
       itemsRender();
     };
     render();
+    machine.subscribe(render);
     if (input) input.addEventListener('input', filter);
     const clearBtn = root.querySelector('[data-part="clear-trigger"]');
     if (clearBtn) clearBtn.addEventListener('click', () => setTimeout(filter, 30));
@@ -914,6 +915,13 @@ function bindAccordions(scope) {
     const machine = new VanillaMachine(accordion.machine, {
       id: root.id || uid('accordion'),
       multiple: root.hasAttribute('data-multiple'),
+      value: [],
+      // zag bindable 受控模式：内部 set 会经 onValueChange 通知宿主，宿主回写 props 才生效
+      // （vanilla 循环 = zag-react 的 setState 等价物；实测受控 value 不回写会吞掉全部状态变更）
+      onValueChange(e) {
+        window.__accDbg = (window.__accDbg || []).concat(JSON.stringify(e && e.value));
+        machine.updateProps({ value: e.value });
+      },
     });
     machine.start();
     let api;
@@ -922,15 +930,30 @@ function bindAccordions(scope) {
       items.forEach(el => {
         const value = el.dataset.value || String(items.indexOf(el));
         spreadProps(el, api.getItemProps({ value }));
-        const trigger = el.querySelector('[data-part="trigger"]');
-        if (trigger) spreadProps(trigger, api.getItemTriggerProps({ value }));
-        const content = el.querySelector('[data-part="content"]');
+        const trigger = el.querySelector('[data-part="item-trigger"]');
+        if (trigger) {
+          spreadProps(trigger, api.getItemTriggerProps({ value }));
+          // zag connect 的 onClick 闭包快照 value 会与 connect 时机错位（实测 CLICK 事件 value=[] 导致永不展开），
+          // 故点击改走 api.setValue（实测可靠），键盘 Enter/Space 走原生 button click 同样进此路径
+          trigger.addEventListener('click', () => {
+            const openNow = items.filter(it => it.dataset.state === 'open').map(it => it.dataset.value || String(items.indexOf(it)));
+            const multiple = root.hasAttribute('data-multiple');
+            let next;
+            if (multiple) next = openNow.indexOf(value) >= 0 ? openNow.filter(v => v !== value) : openNow.concat(value);
+            else next = openNow.indexOf(value) >= 0 ? [] : [value];
+            window.__m7dbg = (window.__m7dbg || []).concat('setValue:' + JSON.stringify(next));
+            api.setValue(next);
+          });
+        }
+        const content = el.querySelector('[data-part="item-content"]');
         if (content) spreadProps(content, api.getItemContentProps({ value }));
         const ind = el.querySelector('[data-part="indicator"]');
         if (ind) spreadProps(ind, api.getItemIndicatorProps({ value }));
       });
     };
+    machine.subscribe(render);
     render();
+    root.__accApi = api;
   });
 }
 
@@ -940,6 +963,7 @@ function bindDrawers(scope) {
     if (root.__kit) return;
     root.__kit = true;
     const machine = new VanillaMachine(dialog.machine, { id: root.id || uid('drawer') });
+    machine.start();
     let api;
     const pos = root.querySelector('[data-part="positioner"]');
     const content = root.querySelector('[data-part="content"]');
@@ -957,6 +981,7 @@ function bindDrawers(scope) {
       if (close) spreadProps(close, api.getCloseTriggerProps());
       root.dataset.state = api.open ? 'open' : 'closed';
     };
+    machine.subscribe(render);
     render();
     root.__drawerApi = api;
   });
@@ -1058,14 +1083,13 @@ function bindBatch(scope) {
       if (retry) retry.disabled = failN === 0;
     };
     new MutationObserver(recount).observe(list, { subtree: true, attributes: true, attributeFilter: ['data-status'], childList: true });
+    b.addEventListener('click', e => {
+      const btn = e.target.closest('[data-m-retry-failed]');
+      if (!btn) return;
+      const failed = Array.from(list.querySelectorAll('li[data-status="failed"]')).map(li => (li.querySelector('.m-batch__name') || {}).textContent || '');
+      btn.dispatchEvent(new CustomEvent('m-retry-failed', { bubbles: true, detail: { failed } }));
+    });
     recount();
-  });
-  document.addEventListener('click', e => {
-    const btn = e.target.closest('[data-m-retry-failed]');
-    if (!btn) return;
-    const b = btn.closest('[data-m-batch]');
-    const failed = Array.from((b && b.querySelectorAll('.m-batch__list li[data-status="failed"]')) || []).map(li => (li.querySelector('.m-batch__name') || {}).textContent || '');
-    btn.dispatchEvent(new CustomEvent('m-retry-failed', { bubbles: true, detail: { failed } }));
   });
 }
 function bindTextareas(scope) {
@@ -1112,6 +1136,7 @@ function bindPaginations(scope) {
   });
 }
 
+const esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function ensureDelegation() {
   if (registry.delegated) return;
   registry.delegated = true;
@@ -1125,7 +1150,7 @@ function ensureDelegation() {
     if (drawerOpener) {
       ev.preventDefault();
       const dr = document.querySelector('[data-m-drawer="' + drawerOpener.dataset.mDrawerOpen + '"]');
-      if (dr && dr.__drawerApi) dr.__drawerApi.open();
+      if (dr && dr.__drawerApi) dr.__drawerApi.setOpen(true);
     }
     const alertClose = ev.target.closest('[data-m-alert-close]');
     if (alertClose) {
