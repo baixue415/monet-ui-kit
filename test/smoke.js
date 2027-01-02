@@ -1087,6 +1087,18 @@ function check(name, cond, detail = '') {
     check('M7：accordion content 缺失 → m7-structures 必须报错', neg7.hit === true, 'hit=' + neg7.hit);
     await evalJS(`location.reload()`);
     await sleep(900);
+    /* ---------- R12-A7：壁纸面纱滑杆 ---------- */
+    console.log('\n[A7] 壁纸面纱');
+    await evalJS(`(() => { const s = document.querySelector('[data-theme-param="scrim"]'); if (!s) return 'no'; s.value = '0.1'; s.dispatchEvent(new Event('input', { bubbles: true })); return 'ok'; })()`);
+    await sleep(150);
+    const sc1 = await evalJS(`(() => ({ pct: getComputedStyle(document.documentElement).getPropertyValue('--m-scrim-pct').trim(), user: window.__theme.state.scrim }))()`);
+    check('A7：面纱滑杆调节 --m-scrim-pct（32% → 10%）', sc1.user === 0.1 && sc1.pct === '10%', JSON.stringify(sc1));
+    await evalJS(`(() => { const s = document.querySelector('[data-theme-param="scrim"]'); s.value = ''; s.dispatchEvent(new Event('input', { bubbles: true })); return 'ok'; })()`);
+    await sleep(150);
+    const sc2 = await evalJS(`(() => ({ pct: getComputedStyle(document.documentElement).getPropertyValue('--m-scrim-pct').trim(), user: window.__theme.state.scrim }))()`);
+    check(await evalJS(`window.__theme.state.scrim`) === null, 'A7：空值回自适应（state.scrim=null）');
+    check(sc2.pct.indexOf('%') > 0 && sc2.user === null, 'A7：回自适应后 --m-scrim-pct 恢复计算值', JSON.stringify(sc2));
+
     /* ---------- 布局与溢出 ---------- */
     const layout = await evalJS(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, h: document.body.scrollHeight })`);
     check('桌面 1440 宽无横向溢出', layout.sw <= layout.iw + 1, JSON.stringify(layout));

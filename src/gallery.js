@@ -933,6 +933,7 @@ function renderConsole(theme) {
       <div class="console__group console__slider">
         <span class="console__label">对比度 contrast<b data-theme-val="contrast">+0.00</b></span>
         <input class="m-slider__input" type="range" data-m-slider data-theme-param="contrast" min="-1" max="1" step="0.25" value="${st.contrast}" aria-label="对比度">
+        <input class="m-slider__input" type="range" data-m-slider data-theme-param="scrim" min="0" max="0.8" step="0.05" value="${st.scrim == null ? "" : st.scrim}" aria-label="壁纸面纱">
       </div>
     </div>
     <div class="console__meta">
@@ -1063,10 +1064,10 @@ function syncThemeInputs(theme) {  const st = theme.state;
   document.querySelectorAll('[data-theme-param]').forEach(inp => {
     const key = inp.dataset.themeParam;
     if (document.activeElement === inp) return;
-    const v = String(st[key]);
+    const v = key === 'scrim' && st.scrim == null ? String(theme.scrim()) : String(st[key]);
     if (inp.value !== v) {
       inp.value = v;
-      inp.dispatchEvent(new Event('input', { bubbles: false }));
+      // 不派发 input：同步回显不是用户输入，派发会把自适应面纱变成受控值（面纱回声 bug）
     }
   });
 }

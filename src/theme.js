@@ -54,6 +54,7 @@ export function createTheme(root = document.documentElement) {
     set(patch) {
       Object.assign(state, patch);
       if (state.contrast != null) state.contrast = clamp(+state.contrast, -1, 1);
+      if (patch && 'scrim' in patch) { const v = +patch.scrim; state.scrim = isFinite(v) ? clamp(v, 0, 0.8) : null; }
       api.apply();
       subs.forEach(fn => fn(api));
     },
@@ -80,8 +81,10 @@ export function createTheme(root = document.documentElement) {
       };
       return palCache;
     },
-    /* 与 .m-scrim 同比例的面纱（皮肤驱动采样时要垫在壁纸后面）；深色 + 亮壁纸时按平均亮度自动加厚 */
+    /* 与 .m-scrim 同比例的面纱（皮肤驱动采样时要垫在壁纸后面）；深色 + 亮壁纸时按平均亮度自动加厚。
+       R12-A7：state.scrim 用户值（0–0.8）存在时优先——滑杆可调，null 回自适应 */
     scrim() {
+      if (state.scrim != null) return clamp(state.scrim, 0, 0.8);
       const base = state.dark ? SCRIM_ALPHA.dark : SCRIM_ALPHA.light;
       if (!state.dark || state.wallLum == null) return base;
       const need = (state.wallLum - 0.10) / Math.max(state.wallLum, 1e-4);
